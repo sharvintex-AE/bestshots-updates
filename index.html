@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Best Shots Store</title>
+<meta name="claude:search" content="An online shop page for selling products, with a product grid, category filters and search, product details, a shopping cart and a checkout form that turns the order into a message. Bold red-orange and white storefront with drawn product pictures. Also known as an ecommerce site, online store or product catalogue.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a confident little shop, bright and easy to buy from
+   IDEA a shop window: products lit on a red shelf, price tags hanging off them
+   PICTURE the hero shelf with the featured products drawn large, then the product grid itself
+   COLOUR red-orange #ff4d2e ground, white, near-black ink, cobalt #1f5bff for buy actions
+   TYPE Archivo 800 display + Archivo text
+   LAYOUT laptop: title band over full-width shelf, grid of 4; 720px: grid of 2; phone: title, shelf, filters, grid of 1-2 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141110);--ink:light-dark(#16120f,#f6efe9);--soft:light-dark(#6b625b,#b4aaa2);--red:#ff4d2e;--redk:light-dark(#ff4d2e,#c8341b);--blue:light-dark(#1f5bff,#5c86ff);--card:light-dark(#fff4ef,#211a17);--line:light-dark(#eadbd3,#3a2f2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+nav{position:sticky;top:0;z-index:20;background:var(--redk);color:#fff}
+nav .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(5vw,16px)}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.02em;margin-right:auto;color:#fff;text-decoration:none}
+nav a.l{color:#fff;text-decoration:none;font-weight:600;padding:10px 4px}
+nav a.l:hover{text-decoration:underline}
+.cartbtn{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#fff;color:#16120f;font-weight:800;cursor:pointer}
+.cartbtn b{background:var(--blue);color:#fff;border-radius:999px;padding:0 8px;font-size:14px}
+.hero{background:var(--redk);color:#fff;padding-bottom:0}
+.hero .top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:end}
+.hero h1{font-size:clamp(36px,5.5vw,56px)}
+.hero p{margin:12px 0 0;max-width:34em;font-size:17px}
+.hero .cta{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;border:2px solid transparent;font-weight:800;cursor:pointer;text-decoration:none}
+.btn.pri{background:var(--blue);color:#fff}
+.btn.wh{background:#fff;color:#16120f}
+.btn.ghost{background:transparent;border-color:currentColor;color:inherit}
+.btn:focus-visible,.cartbtn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.chip:focus-visible,.card button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.shelf{position:relative;height:clamp(220px,30vw,340px);margin-top:28px}
+.shelf svg{position:absolute;inset:0;width:100%;height:100%}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:22px}
+.tools h2{font-size:clamp(28px,3.5vw,40px);margin-right:auto}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:transparent;font-weight:600;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:999px;background:var(--bg);font-size:16px;width:min(100%,240px)}
+select.search{width:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px}
+.card{position:relative;display:flex;flex-direction:column;background:var(--card);border-radius:18px;overflow:hidden}
+.card .art{aspect-ratio:4/3;display:block;width:100%;overflow:hidden;border:0;padding:0;cursor:pointer;background:none}
+.card .art svg{width:100%;height:100%;display:block}
+.card .bd{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{font-size:19px;line-height:1.2}
+.card .cat{font-size:13px;color:var(--soft)}
+.card .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:8px}
+.price{font-weight:800;font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.was{color:var(--soft);text-decoration:line-through;font-weight:400;font-size:14px;margin-left:6px}
+.tag{align-self:flex-start;background:var(--blue);color:#fff;font-size:13px;font-weight:600;border-radius:6px;padding:1px 8px}
+.empty{padding:40px;text-align:center;color:var(--soft);border:2px dashed var(--line);border-radius:18px}
+.sample{font-size:13px;color:var(--soft);margin:18px 0 0}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px}
+.info div{border-top:3px solid var(--red);padding-top:14px}
+.info h3{font-size:20px;margin-bottom:6px}
+.info p{margin:0;color:var(--soft)}
+details{border-bottom:1px solid var(--line);padding:14px 0}
+summary{font-weight:600;cursor:pointer;min-height:28px}
+details p{margin:8px 0 0;color:var(--soft);max-width:60em}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(20px,4vw,56px)}
+.two h2{font-size:clamp(28px,3.5vw,40px)}
+footer{background:var(--redk);color:#fff}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}
+footer a{color:#fff}
+/* drawer and modal */
+.veil{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:40;display:none}
+.veil.on{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--bg);z-index:50;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s ease}
+.drawer.on{transform:none}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)}
+.dh h2{font-size:26px}
+.x{width:44px;height:44px;border:0;border-radius:999px;background:var(--card);font-size:22px;cursor:pointer}
+.db{flex:1;overflow:auto;padding:16px 20px}
+.df{border-top:1px solid var(--line);padding:16px 20px;display:grid;gap:10px}
+.li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.li svg{width:64px;height:48px;border-radius:8px;display:block}
+.li h4{margin:0;font-size:15px;line-height:1.25}
+.qty{display:flex;align-items:center;gap:4px;margin-top:4px}
+.qty button{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.qty span{min-width:24px;text-align:center;font-variant-numeric:tabular-nums}
+.tot{display:flex;justify-content:space-between;font-weight:800;font-size:19px}
+.sub{display:flex;justify-content:space-between;color:var(--soft)}
+.modal{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:16px}
+.modal.on{display:grid}
+.box{background:var(--bg);border-radius:20px;width:min(860px,100%);max-height:calc(100% - 32px);overflow:auto;position:relative}
+.box .x{position:absolute;top:12px;right:12px;z-index:2}
+.pd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pd .art svg{width:100%;height:100%;display:block;min-height:260px}
+.pd .bd{padding:28px;display:flex;flex-direction:column;gap:12px}
+.pd h2{font-size:clamp(26px,3vw,34px);padding-right:40px}
+.pd ul{margin:0;padding-left:20px;color:var(--soft)}
+form.co{padding:28px;display:grid;gap:14px}
+form.co h2{font-size:30px}
+label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.f{min-height:44px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;font-weight:400}
+.err{color:#d11a00;font-size:14px;font-weight:600;min-height:1em}
+pre.msg{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:14px;font:14px/1.5 ui-monospace,Menlo,monospace;margin:0;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,80px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;font-weight:600;z-index:70;transition:transform .2s;pointer-events:none}
+.toast.on{transform:translate(-50%,0)}
+@media(max-width:720px){.hero .top{grid-template-columns:1fr}.hero .cta{justify-content:flex-start}.two{grid-template-columns:1fr}.pd{grid-template-columns:1fr}.pd .art svg{min-height:200px}}
+@media(max-width:600px){nav a.l{display:none}.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.card h3{font-size:16px}.card .bd{padding:10px 12px 12px}.card .row{flex-wrap:wrap}.card .row .btn{width:100%}}
+@media(prefers-reduced-motion:reduce){.drawer,.toast{transition:none}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="logo" href="#top" id="logo">Best Shots</a>
+  <a class="l" href="#shop">Shop</a>
+  <a class="l" href="#how">How to order</a>
+  <a class="l" href="#faq">FAQ</a>
+  <a class="l" href="#contact">Contact</a>
+  <button class="cartbtn" id="openCart" aria-label="Open cart">Cart <b id="count">0</b></button>
+</div></nav>
+
+<header class="band hero" id="top"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1 id="heroTitle">Gear, presets and prints for people who shoot every day</h1>
+      <p id="heroText">Pick what you need, add it to your cart and send your order in one message. We confirm stock, payment and delivery with you directly.</p>
+    </div>
+    <div class="cta">
+      <a class="btn wh" href="#shop">Shop all products</a>
+      <a class="btn ghost" href="#how">How ordering works</a>
+    </div>
+  </div>
+  <div class="shelf" aria-hidden="true"><svg id="shelf"></svg></div>
+</div></header>
+
+<main>
+<section class="band" id="shop"><div class="wrap">
+  <div class="tools">
+    <h2>Shop</h2>
+    <div id="chips" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+    <input class="search" id="q" type="search" placeholder="Search products" aria-label="Search products">
+    <select class="search" id="sort" aria-label="Sort products">
+      <option value="feat">Featured</option>
+      <option value="low">Price: low to high</option>
+      <option value="high">Price: high to low</option>
+    </select>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="sample">These are sample products and prices. Replace them with your own in the page's product list.</p>
+</div></section>
+
+<section class="band" id="how" style="background:var(--card)"><div class="wrap">
+  <h2 style="font-size:clamp(28px,3.5vw,40px);margin-bottom:24px">Ordering takes three steps</h2>
+  <div class="info">
+    <div><h3>Fill your cart</h3><p>Add products and change quantities any time. Your cart stays saved on this device.</p></div>
+    <div><h3>Send your order</h3><p>Enter your name, phone and address. The order is written up as one message for you to send.</p></div>
+    <div><h3>Pay and receive</h3><p>We reply to confirm stock, total and payment, by UPI, bank transfer or cash on delivery, then ship it.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="faq"><div class="wrap two">
+  <h2>Questions people ask</h2>
+  <div>
+    <details open><summary>How long does delivery take?</summary><p>Digital products are sent the same day once paid. Physical products usually arrive in 3 to 7 working days, depending on your city.</p></details>
+    <details><summary>Which payment methods do you take?</summary><p>UPI, bank transfer and cash on delivery for most locations. Payment details come with your order confirmation.</p></details>
+    <details><summary>Can I return a product?</summary><p>Physical products can be returned unused within 7 days of delivery. Digital products can't be returned once sent.</p></details>
+    <details><summary>Do you deliver everywhere?</summary><p>We ship across the country. Tell us your pin code in the order and we'll confirm.</p></details>
+  </div>
+</div></section>
+</main>
+
+<footer class="band" id="contact"><div class="wrap">
+  <div><h2 style="font-size:32px">Best Shots</h2><p style="margin:8px 0 0;max-width:28em">Questions before you buy? Message us and we'll help you pick.</p></div>
+  <div><p style="margin:0;font-weight:600">WhatsApp / phone</p><p style="margin:0" id="phoneText">Not set yet</p>
+  <p style="margin:12px 0 0;font-weight:600">Email</p><p style="margin:0" id="mailText">Not set yet</p></div>
+  <p style="margin:0;align-self:end;font-size:14px">© <span id="yr"></span> Best Shots</p>
+</div></footer>
+
+<div class="veil" id="veil"></div>
+<aside class="drawer" id="drawer" aria-label="Cart">
+  <div class="dh"><h2>Your cart</h2><button class="x" id="closeCart" aria-label="Close cart">×</button></div>
+  <div class="db" id="lines"></div>
+  <div class="df">
+    <div class="sub"><span>Subtotal</span><span id="subT"></span></div>
+    <div class="sub"><span>Delivery</span><span id="shipT"></span></div>
+    <div class="tot"><span>Total</span><span id="totT"></span></div>
+    <button class="btn pri" id="toCheckout">Checkout</button>
+  </div>
+</aside>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="box"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+/* ===== Shop settings: change these ===== */
+const STORE = {
+  name: 'Best Shots',
+  whatsapp: '',          // your WhatsApp number with country code, digits only, e.g. 919876543210
+  email: '',             // e.g. orders@yourshop.com
+  currency: '₹',
+  freeShipOver: 1500,    // free delivery above this subtotal
+  shipFee: 99            // delivery fee for physical products below that
+};
+/* ===== Products: replace with your own ===== */
+const PRODUCTS = [
+  {id:'p1',name:'Golden Hour preset pack',cat:'Digital',price:499,was:799,art:'preset',col:'#ffb020',tag:'Bestseller',desc:'12 warm presets for Lightroom mobile and desktop, tuned for skin tones and sunset light.',pts:['12 presets, DNG and XMP','Works on phone and desktop','Install guide included']},
+  {id:'p2',name:'Moody Film preset pack',cat:'Digital',price:499,art:'preset',col:'#3d6b5c',desc:'Muted greens, soft blacks and grain for a film look.',pts:['10 presets, DNG and XMP','Works on phone and desktop','Install guide included']},
+  {id:'p3',name:'Reel editing template pack',cat:'Digital',price:699,art:'reel',col:'#1f5bff',tag:'New',desc:'Vertical templates with beat-matched cuts, titles and transitions.',pts:['15 templates, 9:16','Text and transition presets','Video walkthrough']},
+  {id:'p4',name:'10 inch ring light with stand',cat:'Gear',price:1899,was:2299,art:'ring',col:'#f2f2f2',desc:'Three colour modes, ten brightness steps and a stand that reaches 2 metres.',pts:['3 colour modes, 10 brightness levels','Stand extends to 2 m','USB powered, phone holder included']},
+  {id:'p5',name:'Phone tripod with remote',cat:'Gear',price:799,art:'tripod',col:'#2b2b2b',desc:'Light tripod with a Bluetooth remote for hands-free shots and reels.',pts:['Extends to 1.3 m','Bluetooth remote','Fits phones up to 7 inches']},
+  {id:'p6',name:'Camera sling bag',cat:'Gear',price:1499,art:'bag',col:'#7a4a2a',desc:'Padded sling bag for a small camera, two lenses and accessories.',pts:['Padded dividers','Water-resistant fabric','Quick side access']},
+  {id:'p7',name:'A3 photo print, framed',cat:'Prints',price:1299,art:'print',col:'#ff4d2e',tag:'Popular',desc:'Your photo printed on matte paper in a black wooden frame.',pts:['A3 size, 297 × 420 mm','Matte archival paper','Send your photo after ordering']},
+  {id:'p8',name:'A4 photo print',cat:'Prints',price:599,art:'print',col:'#1f5bff',desc:'Your photo on heavy matte paper, unframed, ready for your own frame.',pts:['A4 size, 210 × 297 mm','Matte archival paper','Send your photo after ordering']}
+];
+const DIGITAL = new Set(['Digital']);
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => STORE.currency + Math.round(n).toLocaleString('en-IN');
+let cart = {}; try { cart = JSON.parse(localStorage.getItem('bs-cart') || '{}') || {}; } catch (e) {}
+let cat = 'All', q = '', sort = 'feat';
+const save = () => { try { localStorage.setItem('bs-cart', JSON.stringify(cart)); } catch (e) {} };
+const byId = id => PRODUCTS.find(p => p.id === id);
+
+/* product pictures, drawn per kind */
+function art(p, w = 400, h = 300) {
+  const c = p.col, bg = 'color-mix(in srgb,' + c + ' 22%, var(--card))';
+  let g = '';
+  if (p.art === 'preset') g = [0, 1, 2].map(i => `<g transform="translate(${130 + i * 34} ${70 + i * 18}) rotate(${-10 + i * 9})"><rect width="140" height="110" rx="6" fill="#fff" stroke="rgb(0 0 0/.12)"/><rect x="8" y="8" width="124" height="80" fill="${c}" opacity="${.55 + i * .2}"/><circle cx="${40 + i * 20}" cy="34" r="12" fill="#fff" opacity=".8"/><path d="M8 88 L50 52 L80 74 L104 58 L132 88Z" fill="rgb(0 0 0/.35)"/></g>`).join('');
+  if (p.art === 'reel') g = `<rect x="150" y="40" width="110" height="200" rx="16" fill="#16120f"/><rect x="158" y="56" width="94" height="168" rx="6" fill="${c}"/><path d="M193 112 l30 18 -30 18z" fill="#fff"/>` + [0, 1, 2, 3].map(i => `<rect x="${60 + i * 0}" y="${60 + i * 44}" width="70" height="30" rx="6" fill="#fff" opacity=".9"/><rect x="${280}" y="${60 + i * 44}" width="60" height="30" rx="6" fill="${c}" opacity="${.3 + i * .15}"/>`).join('');
+  if (p.art === 'ring') g = `<rect x="196" y="160" width="8" height="120" fill="#444"/><path d="M200 270 l-50 20 M200 270 l50 20" stroke="#444" stroke-width="7" stroke-linecap="round"/><circle cx="200" cy="105" r="72" fill="none" stroke="#fff" stroke-width="22"/><circle cx="200" cy="105" r="72" fill="none" stroke="#ffe7a8" stroke-width="6"/><rect x="184" y="84" width="32" height="56" rx="5" fill="#16120f"/>`;
+  if (p.art === 'tripod') g = `<rect x="174" y="40" width="52" height="92" rx="8" fill="#16120f"/><rect x="180" y="48" width="40" height="76" rx="3" fill="#5c86ff"/><rect x="196" y="132" width="8" height="60" fill="${c}"/><path d="M200 190 L130 280 M200 190 L270 280 M200 190 L200 284" stroke="${c}" stroke-width="8" stroke-linecap="round"/><rect x="280" y="200" width="30" height="46" rx="8" fill="#16120f"/><circle cx="295" cy="216" r="7" fill="#ff4d2e"/>`;
+  if (p.art === 'bag') g = `<path d="M110 40 Q200 0 290 40" fill="none" stroke="#16120f" stroke-width="10"/><rect x="110" y="110" width="180" height="130" rx="28" fill="${c}"/><rect x="110" y="110" width="180" height="40" rx="20" fill="rgb(0 0 0/.25)"/><rect x="180" y="170" width="40" height="24" rx="6" fill="#16120f"/><path d="M110 40 L120 120 M290 40 L280 120" stroke="#16120f" stroke-width="10"/>`;
+  if (p.art === 'print') g = `<rect x="120" y="30" width="160" height="220" fill="#16120f"/><rect x="134" y="44" width="132" height="192" fill="#fff"/><rect x="146" y="56" width="108" height="140" fill="${c}"/><circle cx="226" cy="86" r="14" fill="#fff" opacity=".85"/><path d="M146 196 L184 130 L210 170 L228 148 L254 196Z" fill="rgb(0 0 0/.35)"/>`;
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(p.name)}"><rect width="${w}" height="${h}" fill="${bg}"/><ellipse cx="200" cy="286" rx="150" ry="10" fill="rgb(0 0 0/.12)"/>${g}</svg>`;
+}
+
+/* hero shelf */
+const shelf = $('#shelf');
+function drawShelf() {
+  const W = shelf.clientWidth, H = shelf.clientHeight; if (!W) return;
+  const picks = PRODUCTS.filter(p => p.tag).concat(PRODUCTS.filter(p => !p.tag)).slice(0, W < 520 ? 2 : W < 900 ? 3 : 4);
+  const gap = 18, bw = (W - gap * (picks.length - 1)) / picks.length, bh = H - 34;
+  let s = `<rect x="0" y="${H - 22}" width="${W}" height="22" fill="rgb(0 0 0/.22)"/>`;
+  picks.forEach((p, i) => {
+    const x = i * (bw + gap), inner = art(p).replace('<svg ', `<svg x="${x}" y="0" width="${bw}" height="${bh}" `);
+    s += `<rect x="${x}" y="0" width="${bw}" height="${bh}" rx="16" fill="#fff"/>` + inner.replace(/<svg([^>]*)>/, `<svg$1><clipPath id="c${i}"><rect width="400" height="300" rx="40"/></clipPath><g clip-path="url(#c${i})">`).replace(/<\/svg>$/, '</g></svg>');
+    const tw = Math.min(120, bw - 20);
+    s += `<g transform="translate(${x + bw - tw - 10} ${bh - 46})"><rect width="${tw}" height="36" rx="18" fill="#16120f"/><text x="${tw / 2}" y="24" text-anchor="middle" fill="#fff" font-weight="800" font-size="16">${esc(money(p.price))}</text></g>`;
+  });
+  shelf.innerHTML = s;
+}
+const shelfRO = new ResizeObserver(drawShelf); shelfRO.observe(shelf);
+
+/* catalogue */
+const cats = ['All', ...new Set(PRODUCTS.map(p => p.cat))];
+function chips() {
+  $('#chips').innerHTML = cats.map(c => `<button class="chip" data-c="${esc(c)}" aria-pressed="${c === cat}">${esc(c)}</button>`).join('');
+}
+function list() {
+  let ps = PRODUCTS.filter(p => (cat === 'All' || p.cat === cat) && (p.name + ' ' + p.desc).toLowerCase().includes(q));
+  if (sort === 'low') ps = ps.slice().sort((a, b) => a.price - b.price);
+  if (sort === 'high') ps = ps.slice().sort((a, b) => b.price - a.price);
+  $('#grid').innerHTML = ps.length ? ps.map(p => `<article class="card">
+    <button class="art" data-view="${p.id}" aria-label="View ${esc(p.name)}">${art(p)}</button>
+    <div class="bd">${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}<h3>${esc(p.name)}</h3><span class="cat">${esc(p.cat)}</span>
+    <div class="row"><span class="price">${money(p.price)}${p.was ? `<span class="was">${money(p.was)}</span>` : ''}</span><button class="btn pri" data-add="${p.id}">Add</button></div></div></article>`).join('')
+    : `<div class="empty" style="grid-column:1/-1">No products match “${esc(q)}”. <button class="btn ghost" id="clearQ">Clear search</button></div>`;
+}
+
+/* cart */
+const totals = () => {
+  const items = Object.entries(cart).map(([id, n]) => ({p: byId(id), n})).filter(x => x.p);
+  const sub = items.reduce((s, x) => s + x.p.price * x.n, 0);
+  const phys = items.some(x => !DIGITAL.has(x.p.cat));
+  const ship = !phys || sub >= STORE.freeShipOver ? 0 : STORE.shipFee;
+  return {items, sub, ship, total: sub + ship, n: items.reduce((s, x) => s + x.n, 0), phys};
+};
+function renderCart() {
+  const t = totals();
+  $('#count').textContent = t.n;
+  $('#lines').innerHTML = t.items.length ? t.items.map(({p, n}) => `<div class="li">${art(p)}<div><h4>${esc(p.name)}</h4><div class="qty"><button data-dec="${p.id}" aria-label="One less">−</button><span>${n}</span><button data-inc="${p.id}" aria-label="One more">+</button><button data-del="${p.id}" aria-label="Remove" style="width:auto;padding:0 8px;border:0;background:none;color:var(--soft);text-decoration:underline">Remove</button></div></div><span class="price" style="font-size:16px">${money(p.price * n)}</span></div>`).join('')
+    : `<div class="empty">Your cart is empty.<br><br><button class="btn pri" id="browse">Browse products</button></div>`;
+  $('#subT').textContent = money(t.sub);
+  $('#shipT').textContent = t.ship ? money(t.ship) : (t.items.length ? 'Free' : '—');
+  $('#totT').textContent = money(t.total);
+  $('#toCheckout').disabled = !t.items.length; $('#toCheckout').style.opacity = t.items.length ? 1 : .4;
+  if (t.phys && t.sub < STORE.freeShipOver && t.sub > 0) $('#shipT').textContent += ` (free over ${money(STORE.freeShipOver)})`;
+}
+const toast = m => { const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 1800); };
+const add = (id, n = 1) => { cart[id] = (cart[id] || 0) + n; if (cart[id] <= 0) delete cart[id]; save(); renderCart(); };
+const drawer = on => { $('#drawer').classList.toggle('on', on); $('#veil').classList.toggle('on', on); if (on) $('#closeCart').focus(); };
+const modal = html => { $('#box').innerHTML = '<button class="x" data-close aria-label="Close">×</button>' + html; $('#modal').classList.add('on'); $('#veil').classList.add('on'); };
+const closeModal = () => { $('#modal').classList.remove('on'); if (!$('#drawer').classList.contains('on')) $('#veil').classList.remove('on'); };
+
+function view(id) {
+  const p = byId(id);
+  modal(`<div class="pd"><div class="art">${art(p)}</div><div class="bd">${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}<h2>${esc(p.name)}</h2><span class="cat">${esc(p.cat)}</span>
+  <span class="price" style="font-size:26px">${money(p.price)}${p.was ? `<span class="was">${money(p.was)}</span>` : ''}</span><p style="margin:0">${esc(p.desc)}</p><ul>${p.pts.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:auto"><button class="btn pri" data-add="${p.id}" data-close>Add to cart</button><button class="btn ghost" data-buy="${p.id}">Buy now</button></div></div></div>`);
+}
+
+function checkout() {
+  drawer(false);
+  let d = {}; try { d = JSON.parse(localStorage.getItem('bs-buyer') || '{}') || {}; } catch (e) {}
+  const t = totals();
+  modal(`<form class="co" id="coForm" novalidate><h2>Checkout</h2>
+  <p style="margin:0;color:var(--soft)">${t.n} item${t.n === 1 ? '' : 's'}, total <b style="color:var(--ink)">${money(t.total)}</b>. We'll confirm payment and delivery after you send the order.</p>
+  <label>Full name<input class="f" id="cName" autocomplete="name" value="${esc(d.name || '')}"></label>
+  <label>Phone<input class="f" id="cPhone" type="tel" autocomplete="tel" value="${esc(d.phone || '')}"></label>
+  ${t.phys ? `<label>Delivery address<textarea class="f" id="cAddr" rows="3" autocomplete="street-address">${esc(d.addr || '')}</textarea></label><label>Pin code<input class="f" id="cPin" inputmode="numeric" autocomplete="postal-code" value="${esc(d.pin || '')}"></label>` : ''}
+  <label>Payment<select class="f" id="cPay"><option>UPI</option><option>Bank transfer</option>${t.phys ? '<option>Cash on delivery</option>' : ''}</select></label>
+  <label>Notes (optional)<input class="f" id="cNote" placeholder="Colour, size, photo for print…"></label>
+  <div class="err" id="cErr"></div><button class="btn pri" type="submit">Create order message</button></form>`);
+}
+function orderMsg() {
+  const v = id => ($('#' + id)?.value || '').trim();
+  const d = {name: v('cName'), phone: v('cPhone'), addr: v('cAddr'), pin: v('cPin')};
+  const t = totals();
+  if (!d.name || d.phone.replace(/\D/g, '').length < 7 || (t.phys && (!d.addr || !d.pin))) { $('#cErr').textContent = 'Please fill in your name, a valid phone number' + (t.phys ? ', address and pin code.' : '.'); return; }
+  try { localStorage.setItem('bs-buyer', JSON.stringify(d)); } catch (e) {}
+  const no = 'BS-' + Date.now().toString(36).toUpperCase().slice(-6);
+  const msg = [`New order ${no} for ${STORE.name}`, '', ...t.items.map(({p, n}) => `${n} × ${p.name} = ${money(p.price * n)}`), '', `Subtotal: ${money(t.sub)}`, `Delivery: ${t.ship ? money(t.ship) : 'Free'}`, `Total: ${money(t.total)}`, '', `Name: ${d.name}`, `Phone: ${d.phone}`, ...(t.phys ? [`Address: ${d.addr}`, `Pin: ${d.pin}`] : []), `Payment: ${v('cPay')}`, ...(v('cNote') ? [`Notes: ${v('cNote')}`] : [])].join('\n');
+  const wa = STORE.whatsapp.replace(/\D/g, '');
+  modal(`<div class="co" style="padding:28px;display:grid;gap:14px"><h2 style="font-size:30px">Order ${esc(no)} is ready</h2>
+  <p style="margin:0;color:var(--soft)">Send this message to complete your order. We'll reply with payment details.</p><pre class="msg" id="msg">${esc(msg)}</pre>
+  <div style="display:flex;flex-wrap:wrap;gap:10px">${wa ? `<a class="btn pri" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Send on WhatsApp</a>` : ''}<button class="btn ${wa ? 'ghost' : 'pri'}" id="copyMsg">Copy order</button><button class="btn ghost" id="doneOrder">Done, clear cart</button></div>
+  ${wa ? `<p style="margin:0;font-size:14px;color:var(--soft)">WhatsApp: +${esc(wa)}</p>` : `<p style="margin:0;font-size:14px;color:var(--soft)">Paste the copied order into a message to the shop.</p>`}</div>`);
+}
+
+/* events */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button,a'); if (!b) return;
+  const d = b.dataset;
+  if (d.add) { add(d.add); toast('Added to cart'); }
+  if (d.view) view(d.view);
+  if (d.buy) { add(d.buy); checkout(); return; }
+  if (d.inc) add(d.inc, 1);
+  if (d.dec) add(d.dec, -1);
+  if (d.del) { delete cart[d.del]; save(); renderCart(); }
+  if (d.c) { cat = d.c; chips(); list(); }
+  if ('close' in d) closeModal();
+  if (b.id === 'openCart') drawer(true);
+  if (b.id === 'closeCart') drawer(false);
+  if (b.id === 'browse') { drawer(false); location.hash = 'shop'; }
+  if (b.id === 'toCheckout' && totals().n) checkout();
+  if (b.id === 'clearQ') { q = ''; $('#q').value = ''; list(); }
+  if (b.id === 'copyMsg') navigator.clipboard.writeText($('#msg').textContent).then(() => toast('Order copied'), () => toast('Select the text to copy it'));
+  if (b.id === 'doneOrder') { cart = {}; save(); renderCart(); closeModal(); toast('Thanks for your order'); }
+});
+document.addEventListener('submit', e => { if (e.target.id === 'coForm') { e.preventDefault(); orderMsg(); } });
+$('#veil').addEventListener('click', () => { closeModal(); drawer(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); drawer(false); } });
+$('#q').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); list(); });
+$('#sort').addEventListener('change', e => { sort = e.target.value; list(); });
+
+/* boot */
+document.title = STORE.name + ' Store';
+$('#logo').textContent = STORE.name;
+$('#yr').textContent = new Date().getFullYear();
+if (STORE.whatsapp) $('#phoneText').textContent = '+' + STORE.whatsapp.replace(/\D/g, '');
+if (STORE.email) $('#mailText').textContent = STORE.email;
+chips(); list(); renderCart();
+}
+</script>
+</body>
+</html>
