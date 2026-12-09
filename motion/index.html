@@ -803,7 +803,7 @@ panel.addEventListener('click', e => {
   if (b.dataset.fps){ P.fps = +b.dataset.fps; commit(); refreshPanel(); return; }
   if (b.dataset.pa === 'export') return exportVideo();
   if (b.dataset.pa === 'png') return savePNG();
-  if (b.dataset.pa === 'new'){ if (confirm('Start a new empty project? This replaces the current one.')){ P = newProject(); sel = null; time = 0; commit(); fitCanvas(); renderTimeline(); refreshPanel(); } return; }
+  if (b.dataset.pa === 'new'){ if (!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Tap again to clear everything'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'New empty project'; }, 3000); return; } { P = newProject(); sel = null; time = 0; commit(); fitCanvas(); renderTimeline(); refreshPanel(); } return; }
   if (b.dataset.pa === 'demo'){ P = demoProject(); sel = null; time = 0; commit(); fitCanvas(); renderTimeline(); refreshPanel(); return; }
   const row = b.closest('.prop'), act = b.dataset.act;
   if (act === 'clearAnim'){ L.kf = {}; commit(); renderTimeline(); refreshPanel(); render(); return; }
@@ -896,14 +896,14 @@ function overlay(html){ $('#ovBox').innerHTML = html; $('#overlay').classList.ad
 function closeOverlay(){ $('#overlay').classList.remove('show'); }
 let cancelExport = false;
 async function exportVideo(){
-  if (!window.MediaRecorder || !cv.captureStream) return alert('Video export needs a newer browser (Chrome, or Safari on iOS 14.3+).');
+  if (!window.MediaRecorder || !cv.captureStream) return toast('Video export needs a newer browser (Chrome, or Safari on iOS 14.3+).');
   pause(); ensureAudio();
   const mime = pickMime();
   const stream = cv.captureStream(P.fps);
   if (audioDest && P.layers.some(l => l.type === 'video' || l.type === 'audio')) audioDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
   let rec;
   try { rec = new MediaRecorder(stream, mime ? {mimeType: mime, videoBitsPerSecond: 12e6} : {videoBitsPerSecond: 12e6}); }
-  catch(e){ return alert('Could not start the recorder: ' + e.message); }
+  catch(e){ return toast('Could not start the recorder: ' + e.message); }
   const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
   const stopped = new Promise(r => rec.onstop = r);
   exporting = true; cancelExport = false;
@@ -930,24 +930,42 @@ async function exportVideo(){
   const type = rec.mimeType || mime || 'video/webm';
   const ext = type.includes('mp4') ? 'mp4' : 'webm';
   const blob = new Blob(chunks, {type: type.split(';')[0]});
-  const name = (P.name || 'video').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '.' + ext;
+  const name = safeName() + '.' + ext;
   const url = URL.createObjectURL(blob);
   const file = new File([blob], name, {type: blob.type});
-  const canShare = navigator.canShare && navigator.canShare({files: [file]});
+  const canShare = !inClaude && navigator.canShare && navigator.canShare({files: [file]});
   overlay(`<b>Done! ${(blob.size/1048576).toFixed(1)} MB · ${ext.toUpperCase()}</b>
     <video src="${url}" controls playsinline autoplay muted loop></video>
     <div class="actions" style="justify-content:center">
       ${canShare ? '<button class="primary" id="shareV">Share / Save to Photos</button>' : ''}
-      <a href="${url}" download="${esc(name)}"><button ${canShare ? '' : 'class="primary"'}>⬇ Download</button></a>
+      <button id="dlV" ${canShare ? '' : 'class="primary"'}>⬇ Save video</button>
       <button id="closeOv">Close</button></div>
     ${ext === 'webm' ? '<div class="hint">This browser records WebM. Instagram may need MP4 — Chrome 126+ and iPhone Safari record MP4 directly.</div>' : ''}`);
   $('#closeOv').onclick = closeOverlay;
+  $('#dlV').onclick = () => saveFile(blob, name);
   if (canShare) $('#shareV').onclick = () => navigator.share({files: [file], title: P.name}).catch(() => {});
+}
+// Inside the Claude artifact viewer, files are saved through its downloads capability;
+// elsewhere (installed app / normal browser) a plain download link is used.
+const inClaude = !!(window.claude && window.claude.use);
+let dlP = null;
+function downloadsNS(){ if (!inClaude) return Promise.resolve(null); return dlP || (dlP = window.claude.use('downloads').catch(() => null)); }
+async function saveFile(blob, name){
+  if (inClaude){
+    const d = await downloadsNS();
+    if (!d) return toast('Saving is not available in this view');
+    try { await d.save({filename: name, data: blob}); toast('Saved ' + name); }
+    catch(e){ toast(e && e.code === 'declined' ? 'Save cancelled' : 'Could not save: ' + ((e && (e.message || e.code)) || 'error')); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
 }
 function savePNG(){
   render(false);
-  cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (P.name || 'frame') + '.png'; a.click(); render(); }, 'image/png');
+  cv.toBlob(b => { render(); saveFile(b, safeName() + '.png'); }, 'image/png');
 }
+const safeName = () => (P.name || 'video').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'video';
 
 /* ===================== Transport buttons ===================== */
 $('#play').onclick = () => playing ? pause() : play();
@@ -1001,6 +1019,7 @@ async function boot(){
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 boot();
+downloadsNS();
 </script>
 </body>
 </html>
