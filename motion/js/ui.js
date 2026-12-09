@@ -992,7 +992,7 @@ panel.addEventListener('click', e => {
   if (d.pa === 'export') return exportVideo();
   if (d.pa === 'png') return savePNG();
   if (d.pa === 'new'){ if (!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Tap again to clear everything'; setTimeout(() => { b.textContent = 'New empty comp'; delete b.dataset.armed; }, 3000); return; } P = newProject(); sel = null; time = 0; selK.clear(); commit(); layoutView(); renderAll(); return; }
-  if (d.pa === 'demo'){ P = demoProject(); sel = null; time = 0; selK.clear(); commit(); layoutView(); renderAll(); return; }
+  if (d.pa === 'demo'){ P = demoProject(); sel = null; time = 2; selK.clear(); commit(); layoutView(); renderAll(); return; }
   if (d.exins){ const row = b.closest('.prop'), ta = row.querySelector('textarea'); ta.value = d.exins; L.expr[row.dataset.k] = d.exins; commit(); renderTimeline(); requestRender(); refreshPanel(); return; }
   const row = b.closest('.prop'), act = d.act;
   if (act === 'clearAnim'){ for (const k in L.kf){ L.props[k] = val(L, k); } L.kf = {}; L.expr = {}; selK.clear(); commit(); renderTimeline(); refreshPanel(); requestRender(); return; }
@@ -1328,7 +1328,7 @@ async function boot(){
       const ids = [...new Set(P.layers.map(l => l.style.mediaId).filter(Boolean))];
       for (const id of ids){ const r = await idb.get('media', id); if (r) await loadMediaMeta(id, r.blob, r.kind, r.name); }
     } catch(e){ console.error(e); P = newProject(); }
-  } else P = demoProject();
+  } else { P = demoProject(); time = 2; }
   lastSnap = snap(); updateUndo(); setTool('select');
   renderAll();
   downloadsNS();
