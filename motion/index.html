@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0e1014">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BS Motion">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>BestShots Motion</title>
+<style>
+:root{
+  --bg:#0e1014; --panel:#161920; --panel2:#1d212a; --line:#2a2f3a; --text:#e8eaf0; --dim:#8b92a3;
+  --accent:#7c5cff; --accent2:#a48bff; --kf:#ffc940; --danger:#ff5c6c; --nameW:88px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.ghost{background:transparent;border-color:transparent}
+button:disabled{opacity:.4}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh;padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--panel);border-bottom:1px solid var(--line)}
+header .title{font-weight:700;letter-spacing:.3px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .title small{color:var(--accent2);font-weight:600}
+#stage{flex:1 1 auto;min-height:150px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;
+  background:repeating-conic-gradient(#14171d 0 25%,#11131a 0 50%) 0 0/20px 20px}
+#cv{touch-action:none;box-shadow:0 0 0 1px #000,0 8px 30px #0008;background:#000}
+#transport{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--panel);border-top:1px solid var(--line)}
+#transport .time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--dim);flex:1}
+#transport .time b{color:var(--text)}
+#transport button{padding:6px 10px;min-width:38px}
+#play{background:var(--accent);border-color:var(--accent);color:#fff}
+#tl{height:19vh;min-height:110px;overflow:auto;background:var(--bg);border-top:1px solid var(--line);position:relative;-webkit-overflow-scrolling:touch}
+#tlInner{position:relative;min-height:100%}
+.ruler{height:24px;position:sticky;top:0;z-index:3;background:var(--panel);border-bottom:1px solid var(--line);touch-action:none;display:flex}
+.ruler .corner{position:sticky;left:0;width:var(--nameW);flex:none;background:var(--panel);z-index:2;border-right:1px solid var(--line);font-size:11px;color:var(--dim);padding:5px 6px}
+.ruler .ticks{position:relative;flex:1}
+.tick{position:absolute;top:0;height:100%;border-left:1px solid var(--line);font-size:10px;color:var(--dim);padding:2px 3px}
+.tick.minor{height:30%;top:70%;padding:0}
+.row{display:flex;height:34px;border-bottom:1px solid #1a1d24;position:relative}
+.row.sel{background:#7c5cff14}
+.row .name{position:sticky;left:0;z-index:2;width:var(--nameW);flex:none;background:var(--panel);border-right:1px solid var(--line);padding:0 6px;display:flex;align-items:center;gap:4px;font-size:12px;overflow:hidden;white-space:nowrap}
+.row.sel .name{background:#262040;color:#fff}
+.row .name span{overflow:hidden;text-overflow:ellipsis}
+.row .track{position:relative;flex:1}
+.bar{position:absolute;top:6px;height:22px;border-radius:6px;background:#3a3f4f;border:1px solid #4a5063;touch-action:none}
+.bar.text{background:#4b3a8a;border-color:#6a55c4}.bar.rect,.bar.ellipse{background:#285a6a;border-color:#3a8199}
+.bar.image{background:#5a4a28;border-color:#8a7238}.bar.video{background:#2f5a35;border-color:#468a4f}.bar.audio{background:#5a2f4f;border-color:#8a467a}
+.row.sel .bar{box-shadow:0 0 0 2px var(--accent2)}
+.bar.hidden{opacity:.35}
+.handle{position:absolute;top:-1px;bottom:-1px;width:14px;touch-action:none}
+.handle.l{left:-1px;border-radius:6px 0 0 6px;background:linear-gradient(90deg,#fff5,transparent)}
+.handle.r{right:-1px;border-radius:0 6px 6px 0;background:linear-gradient(-90deg,#fff5,transparent)}
+.kfd{position:absolute;top:12px;width:11px;height:11px;margin-left:-5.5px;background:var(--kf);transform:rotate(45deg);border:1px solid #000;z-index:1}
+#playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--danger);pointer-events:none;z-index:4}
+#playhead::before{content:"";position:absolute;top:0;left:-6px;border:7px solid transparent;border-top:9px solid var(--danger)}
+#sheet{background:var(--panel);border-top:1px solid var(--line);display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+#panel{height:26vh;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch}
+#panel.closed{display:none}
+#tabs{display:flex;border-top:1px solid var(--line)}
+#tabs button{flex:1;border:0;border-radius:0;background:transparent;padding:9px 2px;font-size:12px;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:2px}
+#tabs button .ic{font-size:17px;line-height:1}
+#tabs button.on{color:var(--accent2);box-shadow:inset 0 2px 0 var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.grid button{padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px}
+.grid button .ic{font-size:22px}
+h4{margin:12px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim)}
+h4:first-child{margin-top:0}
+.hint{color:var(--dim);font-size:13px;padding:8px 2px}
+.prop{padding:6px 0;border-bottom:1px solid #222631}
+.prop .top{display:flex;align-items:center;gap:4px}
+.prop .lbl{flex:1;font-size:13px}
+.prop button{padding:4px 7px;min-width:30px;font-size:13px}
+.prop .sw.on{background:var(--accent);border-color:var(--accent)}
+.prop .kfb{color:#666}.prop .kfb.on{color:var(--kf);border-color:var(--kf)}
+.prop input[type=number]{width:72px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 6px;text-align:right}
+.prop input[type=range],.field input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 0}
+.prop .ease{margin-top:6px;display:flex;gap:6px;align-items:center;font-size:12px;color:var(--dim)}
+select,.field input[type=text],.field input[type=number],textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.field{display:flex;align-items:center;gap:8px;padding:6px 0}
+.field label{width:96px;flex:none;font-size:13px;color:var(--dim)}
+.field .grow{flex:1;min-width:0}
+.field textarea{width:100%;min-height:58px;resize:vertical}
+.field input[type=color]{width:44px;height:32px;padding:0;border:1px solid var(--line);border-radius:8px;background:none}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button.on{background:var(--accent);border-color:var(--accent)}
+#overlay{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+#overlay.show{display:flex}
+#overlay .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(420px,100%);text-align:center}
+#overlay video{max-width:100%;max-height:50vh;border-radius:10px;background:#000;margin:10px 0}
+.progress{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin:14px 0}
+.progress div{height:100%;width:0;background:var(--accent);transition:width .1s}
+#toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#000d;color:#fff;padding:8px 14px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}
+#toast.show{opacity:1}
+@media (min-width:900px){
+  #app{display:grid;grid-template-columns:1fr 360px;grid-template-rows:auto 1fr auto auto;}
+  header{grid-column:1/3}
+  #stage{grid-column:1}#transport{grid-column:1}#tl{grid-column:1;height:26vh}
+  #sheet{grid-column:2;grid-row:2/5;border-left:1px solid var(--line);border-top:0;flex-direction:column-reverse}
+  #panel{height:auto;flex:1}#panel.closed{display:block}
+  #tabs{border-top:0;border-bottom:1px solid var(--line)}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="title">BestShots <small>Motion</small></div>
+    <button id="undo" class="ghost" title="Undo">↶</button>
+    <button id="redo" class="ghost" title="Redo">↷</button>
+    <button id="exportBtn" class="primary">Export</button>
+  </header>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <div id="transport">
+    <button id="toStart" title="Go to start">⏮</button>
+    <button id="play" title="Play/Pause">▶</button>
+    <div class="time" id="timeLbl"></div>
+    <button id="kfAll" title="Keyframe position, scale, rotation and opacity here">◆</button>
+    <button id="zoomOut" title="Zoom timeline out">−</button>
+    <button id="zoomIn" title="Zoom timeline in">+</button>
+  </div>
+  <div id="tl"><div id="tlInner"></div></div>
+  <div id="sheet">
+    <div id="panel"></div>
+    <div id="tabs">
+      <button data-tab="add" class="on"><span class="ic">＋</span>Add</button>
+      <button data-tab="animate"><span class="ic">◆</span>Animate</button>
+      <button data-tab="style"><span class="ic">✎</span>Layer</button>
+      <button data-tab="presets"><span class="ic">✦</span>Presets</button>
+      <button data-tab="project"><span class="ic">⚙</span>Project</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="fileIn" accept="image/*,video/*" multiple hidden>
+<input type="file" id="audioIn" accept="audio/*" hidden>
+<div id="overlay"><div class="box" id="ovBox"></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ===================== Helpers ===================== */
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 10);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return String(m).padStart(2,'0') + ':' + s.toFixed(2).padStart(5,'0'); };
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),1600); }
+
+const PROPS = {
+  x:        {label:'Position X',  min:-1000, max:3000, step:1},
+  y:        {label:'Position Y',  min:-1000, max:3000, step:1},
+  scale:    {label:'Scale %',     min:0,     max:500,  step:1},
+  rotation: {label:'Rotation °',  min:-720,  max:720,  step:1},
+  opacity:  {label:'Opacity %',   min:0,     max:100,  step:1},
+  blur:     {label:'Blur',        min:0,     max:60,   step:.5},
+  reveal:   {label:'Text reveal %',min:0,    max:100,  step:1, only:'text'},
+};
+const EASES = {
+  linear: t => t,
+  easeIn: t => t*t*t,
+  easeOut: t => 1 - Math.pow(1-t, 3),
+  easeInOut: t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2,
+  back: t => { const c1=1.70158, c3=c1+1; return 1 + c3*Math.pow(t-1,3) + c1*Math.pow(t-1,2); },
+  elastic: t => t===0?0:t===1?1:Math.pow(2,-10*t)*Math.sin((t*10-.75)*(2*Math.PI/3))+1,
+  bounce: t => { const n=7.5625,d=2.75; if(t<1/d) return n*t*t; if(t<2/d) return n*(t-=1.5/d)*t+.75; if(t<2.5/d) return n*(t-=2.25/d)*t+.9375; return n*(t-=2.625/d)*t+.984375; },
+  hold: t => 0,
+};
+const EASE_NAMES = {linear:'Linear',easeIn:'Ease in',easeOut:'Ease out',easeInOut:'Ease in-out',back:'Overshoot',elastic:'Elastic',bounce:'Bounce',hold:'Hold'};
+const FONTS = ['system-ui, sans-serif','Impact, sans-serif','"Arial Black", Arial, sans-serif','Georgia, serif','"Times New Roman", serif','"Trebuchet MS", sans-serif','Verdana, sans-serif','"Courier New", monospace','"Brush Script MT", cursive'];
+const BLENDS = {'source-over':'Normal','screen':'Screen','lighter':'Add','multiply':'Multiply','overlay':'Overlay','soft-light':'Soft light','difference':'Difference'};
+const ICON = {text:'T',rect:'■',ellipse:'●',image:'🖼',video:'🎬',audio:'♪'};
+
+/* ===================== Storage (IndexedDB) ===================== */
+const idb = (() => {
+  let dbp;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('bestshots-motion', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('media'); r.result.createObjectStore('kv'); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const tx = async (store, mode, fn) => { const db = await open(); return new Promise((res, rej) => {
+    const t = db.transaction(store, mode); const q = fn(t.objectStore(store));
+    t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); };
+  return {
+    get: (s, k) => tx(s, 'readonly', o => o.get(k)).catch(() => null),
+    set: (s, k, v) => tx(s, 'readwrite', o => o.put(v, k)).catch(() => null),
+    clear: s => tx(s, 'readwrite', o => o.clear()).catch(() => null),
+  };
+})();
+
+/* ===================== State ===================== */
+let P;                 // project
+let sel = null;        // selected layer id
+let time = 0, playing = false, exporting = false;
+let pps = 60;          // timeline pixels per second
+let tab = 'add';
+const media = {};      // mediaId -> {url, kind, w, h, dur, img}
+const els = {};        // layer id -> HTMLMediaElement (video/audio)
+let history = [], future = [], lastSnap = '';
+
+const cv = $('#cv'), ctx = cv.getContext('2d');
+
+function newProject(){
+  return {name:'My Reel', w:1080, h:1920, dur:10, fps:30, bg:'#101018', layers:[]};
+}
+const L_ = id => P.layers.find(l => l.id === id);
+const selL = () => sel && L_(sel);
+const start = L => L.in - (L.offset || 0);
+
+function makeLayer(type, o = {}){
+  const L = {
+    id: uid(), type, name: o.name || ({text:'Text',rect:'Rectangle',ellipse:'Circle',image:'Image',video:'Video',audio:'Music'}[type]),
+    in: o.in ?? (time < P.dur - .5 ? +time.toFixed(3) : 0), out: o.out ?? P.dur, offset: 0, hidden: false, blend: 'source-over',
+    props: {x: P.w/2, y: P.h/2, scale: 100, rotation: 0, opacity: 100, blur: 0, reveal: 100},
+    kf: {}, style: {}
+  };
+  if (type === 'text') L.style = {text:'Your Text', font:FONTS[0], weight:800, size:130, color:'#ffffff', align:'center', lineH:1.15, stroke:'#000000', strokeW:0, glow:'#7c5cff', glowSize:0, track:0};
+  if (type === 'rect' || type === 'ellipse') L.style = {w:600, h:600, radius: type === 'rect' ? 40 : 0, fill:'#7c5cff', fill2:'', stroke:'#ffffff', strokeW:0, glow:'#7c5cff', glowSize:0};
+  if (type === 'image' || type === 'video' || type === 'audio') L.style = {mediaId:o.mediaId, volume:100, glow:'#000000', glowSize:0, radius:0};
+  Object.assign(L.style, o.style || {});
+  Object.assign(L.props, o.props || {});
+  return L;
+}
+
+/* ===================== Keyframes ===================== */
+function val(L, k, t = time){
+  const a = L.kf[k];
+  if (!a || !a.length) return L.props[k];
+  const lt = t - start(L);
+  if (lt <= a[0].t) return a[0].v;
+  const last = a[a.length-1];
+  if (lt >= last.t) return last.v;
+  for (let i = 0; i < a.length - 1; i++){
+    const A = a[i], B = a[i+1];
+    if (lt >= A.t && lt <= B.t){
+      const p = (lt - A.t) / ((B.t - A.t) || 1);
+      return A.v + (B.v - A.v) * (EASES[A.ease] || EASES.linear)(p);
+    }
+  }
+  return last.v;
+}
+const frameEps = () => .5 / P.fps;
+function kfIndex(L, k, t = time){
+  const a = L.kf[k]; if (!a) return -1; const lt = t - start(L);
+  return a.findIndex(f => Math.abs(f.t - lt) < frameEps());
+}
+function upsertKf(L, k, v, t = time, ease){
+  const lt = Math.round((t - start(L)) * P.fps) / P.fps;
+  const a = L.kf[k] || (L.kf[k] = []);
+  const i = a.findIndex(f => Math.abs(f.t - lt) < frameEps());
+  if (i >= 0){ a[i].v = v; if (ease) a[i].ease = ease; }
+  else { a.push({t: lt, v, ease: ease || 'easeInOut'}); a.sort((p, q) => p.t - q.t); }
+}
+function setVal(L, k, v){
+  if (L.kf[k] && L.kf[k].length) upsertKf(L, k, v); else L.props[k] = v;
+}
+function applies(L, k){
+  const d = PROPS[k]; if (d.only && d.only !== L.type) return false;
+  if (L.type === 'audio') return false;
+  return true;
+}
+
+/* ===================== Media ===================== */
+function loadMediaMeta(id, blob, kind, name){
+  return new Promise(res => {
+    const url = URL.createObjectURL(blob);
+    const m = media[id] = {url, kind, name, w: 1080, h: 1080, dur: 0};
+    if (kind === 'image'){
+      const img = new Image(); img.onload = () => { m.w = img.naturalWidth; m.h = img.naturalHeight; m.img = img; res(m); };
+      img.onerror = () => res(m); img.src = url;
+    } else {
+      const el = document.createElement(kind === 'video' ? 'video' : 'audio');
+      el.preload = 'metadata'; el.muted = true; el.playsInline = true;
+      el.onloadedmetadata = () => { m.w = el.videoWidth || 1080; m.h = el.videoHeight || 1080; m.dur = el.duration || 0; res(m); };
+      el.onerror = () => res(m); el.src = url;
+    }
+  });
+}
+let AC = null, audioDest = null;
+function connectAudio(el, L){
+  if (!AC || el._gain) return;
+  try {
+    const src = AC.createMediaElementSource(el); const g = AC.createGain();
+    src.connect(g); g.connect(AC.destination); g.connect(audioDest); el._gain = g;
+  } catch(e){ /* element already connected or unsupported */ }
+}
+function ensureAudio(){
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    audioDest = AC.createMediaStreamDestination();
+    for (const id in els) connectAudio(els[id]);
+  } catch(e){ AC = null; }
+}
+function elFor(L){
+  if (els[L.id]) return els[L.id];
+  const m = media[L.style.mediaId]; if (!m) return null;
+  const el = document.createElement(m.kind === 'video' ? 'video' : 'audio');
+  el.src = m.url; el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto';
+  el.addEventListener('seeked', () => { if (!playing) render(); });
+  el.addEventListener('loadeddata', () => { if (!playing) { el.currentTime = clamp(time - start(L), 0, m.dur || 0); render(); } });
+  els[L.id] = el; connectAudio(el, L);
+  return el;
+}
+function syncMedia(play){
+  for (const L of P.layers){
+    if (L.type !== 'video' && L.type !== 'audio') continue;
+    const el = elFor(L); if (!el) continue;
+    const active = time >= L.in && time < L.out && !L.hidden;
+    const mt = time - start(L);
+    const vol = clamp((L.style.volume ?? 100) / 100, 0, 1);
+    if (el._gain) el._gain.gain.value = vol; else el.volume = vol;
+    if (play && active){
+      if (el.paused){ el.currentTime = mt; el.play().catch(() => {}); }
+      else if (Math.abs(el.currentTime - mt) > .25) el.currentTime = mt;
+    } else {
+      if (!el.paused) el.pause();
+      if (!play && active && Math.abs(el.currentTime - mt) > .03) el.currentTime = Math.max(0, mt);
+    }
+  }
+}
+
+/* ===================== Rendering ===================== */
+function fontStr(st){ return `${st.weight} ${st.size}px ${st.font}`; }
+function layerSize(L){
+  const st = L.style;
+  if (L.type === 'text'){
+    ctx.font = fontStr(st); applyTracking(st);
+    const lines = st.text.split('\n'); let w = 0;
+    for (const ln of lines) w = Math.max(w, ctx.measureText(ln).width);
+    return {w: Math.max(w, 20), h: lines.length * st.size * st.lineH};
+  }
+  if (L.type === 'rect' || L.type === 'ellipse') return {w: st.w, h: st.h};
+  const m = media[st.mediaId];
+  if (m) return {w: m.w, h: m.h};
+  return {w: 600, h: 600};
+}
+function applyTracking(st){ if ('letterSpacing' in ctx) ctx.letterSpacing = (st.track || 0) + 'px'; }
+function rrect(x, y, w, h, r){
+  r = Math.max(0, Math.min(r, w/2, h/2));
+  ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath();
+}
+function layerTransform(L){
+  return {x: val(L,'x'), y: val(L,'y'), s: val(L,'scale')/100, r: val(L,'rotation')*Math.PI/180};
+}
+function drawLayer(L){
+  const o = clamp(val(L,'opacity')/100, 0, 1), b = val(L,'blur');
+  const {x, y, s, r} = layerTransform(L);
+  if (o <= 0 || s <= 0) return;
+  const st = L.style;
+  ctx.save();
+  ctx.globalAlpha = o; ctx.globalCompositeOperation = L.blend || 'source-over';
+  if (b > 0) ctx.filter = `blur(${b}px)`;
+  ctx.translate(x, y); ctx.rotate(r); ctx.scale(s, s);
+  if (st.glowSize > 0){ ctx.shadowColor = st.glow; ctx.shadowBlur = st.glowSize * s; }
+  const {w, h} = layerSize(L);
+  if (L.type === 'text'){
+    ctx.font = fontStr(st); applyTracking(st); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    const lines = st.text.split('\n'), lh = st.size * st.lineH;
+    const total = st.text.replace(/\n/g, '').length;
+    let n = Math.round(clamp(val(L,'reveal'), 0, 100) / 100 * total);
+    lines.forEach((ln, i) => {
+      const lw = ctx.measureText(ln).width;
+      const xx = st.align === 'left' ? -w/2 : st.align === 'right' ? w/2 - lw : -lw/2;
+      const yy = -h/2 + lh * (i + .5);
+      const shown = ln.slice(0, Math.max(0, n)); n -= ln.length;
+      if (!shown) return;
+      if (st.strokeW > 0){ ctx.lineWidth = st.strokeW; ctx.strokeStyle = st.stroke; ctx.lineJoin = 'round'; ctx.strokeText(shown, xx, yy); }
+      ctx.fillStyle = st.color; ctx.fillText(shown, xx, yy);
+    });
+  } else if (L.type === 'rect' || L.type === 'ellipse'){
+    if (L.type === 'rect') rrect(-w/2, -h/2, w, h, st.radius);
+    else { ctx.beginPath(); ctx.ellipse(0, 0, w/2, h/2, 0, 0, Math.PI*2); }
+    if (st.fill2){ const g = ctx.createLinearGradient(0, -h/2, 0, h/2); g.addColorStop(0, st.fill); g.addColorStop(1, st.fill2); ctx.fillStyle = g; }
+    else ctx.fillStyle = st.fill;
+    ctx.fill();
+    if (st.strokeW > 0){ ctx.shadowBlur = 0; ctx.lineWidth = st.strokeW; ctx.strokeStyle = st.stroke; ctx.stroke(); }
+  } else {
+    const m = media[st.mediaId];
+    let src = null;
+    if (m && m.kind === 'image') src = m.img;
+    if (m && m.kind === 'video'){ const el = elFor(L); if (el && el.readyState >= 2) src = el; }
+    if (st.radius > 0){ rrect(-w/2, -h/2, w, h, st.radius); ctx.clip(); }
+    if (src) ctx.drawImage(src, -w/2, -h/2, w, h);
+    else if (!m){ ctx.fillStyle = '#333'; ctx.fillRect(-w/2, -h/2, w, h); ctx.fillStyle = '#aaa'; ctx.font = '48px system-ui'; ctx.textAlign = 'center'; ctx.fillText('Media missing', 0, 0); }
+  }
+  ctx.restore();
+}
+function render(ui = !exporting){
+  ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none';
+  ctx.fillStyle = P.bg; ctx.fillRect(0, 0, P.w, P.h);
+  for (let i = P.layers.length - 1; i >= 0; i--){
+    const L = P.layers[i];
+    if (L.hidden || L.type === 'audio' || time < L.in || time >= L.out) continue;
+    drawLayer(L);
+  }
+  const L = selL();
+  if (ui && L && L.type !== 'audio' && time >= L.in && time < L.out){
+    const {x, y, s, r} = layerTransform(L), {w, h} = layerSize(L);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.scale(s || .001, s || .001);
+    const lw = 3 * P.w / cv.clientWidth / (s || 1);
+    ctx.lineWidth = lw; ctx.setLineDash([lw*4, lw*3]); ctx.strokeStyle = '#a48bff';
+    ctx.strokeRect(-w/2, -h/2, w, h);
+    ctx.setLineDash([]); ctx.fillStyle = '#fff';
+    for (const [cx, cy] of [[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]]) { ctx.fillRect(cx-lw*2, cy-lw*2, lw*4, lw*4); }
+    ctx.restore();
+  }
+  updateTimeUI();
+}
+
+/* ===================== Canvas sizing & gestures ===================== */
+function fitCanvas(){
+  cv.width = P.w; cv.height = P.h;
+  const st = $('#stage').getBoundingClientRect();
+  const pad = 16, sc = Math.min((st.width - pad) / P.w, (st.height - pad) / P.h);
+  cv.style.width = Math.max(10, P.w * sc) + 'px'; cv.style.height = Math.max(10, P.h * sc) + 'px';
+  render();
+}
+function toP(e){ const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) * P.w / r.width, y: (e.clientY - r.top) * P.h / r.height}; }
+function hits(L, p){
+  if (L.hidden || L.type === 'audio' || time < L.in || time >= L.out) return false;
+  const {x, y, s, r} = layerTransform(L); if (s <= 0) return false;
+  const dx = p.x - x, dy = p.y - y, c = Math.cos(-r), sn = Math.sin(-r);
+  const lx = (dx*c - dy*sn) / s, ly = (dx*sn + dy*c) / s, {w, h} = layerSize(L), pad = 30 / s;
+  return Math.abs(lx) <= w/2 + pad && Math.abs(ly) <= h/2 + pad;
+}
+function hitTest(p){
+  const S = selL(); if (S && hits(S, p)) return S;
+  return P.layers.find(L => hits(L, p)) || null;
+}
+const ptrs = new Map(); let gesture = null;
+cv.addEventListener('pointerdown', e => {
+  if (playing) pause();
+  cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, toP(e));
+  const L = selL();
+  if (ptrs.size === 1){
+    const p = toP(e), hit = hitTest(p);
+    if (hit){
+      if (sel !== hit.id){ sel = hit.id; onSelChange(); }
+      gesture = {type:'move', p0:p, x0:val(hit,'x'), y0:val(hit,'y'), moved:false};
+    } else { if (sel){ sel = null; onSelChange(); } gesture = null; }
+  } else if (ptrs.size === 2 && L){
+    const [a, b] = [...ptrs.values()];
+    gesture = {type:'pinch', d0: Math.hypot(b.x-a.x, b.y-a.y) || 1, a0: Math.atan2(b.y-a.y, b.x-a.x), s0: val(L,'scale'), r0: val(L,'rotation'), moved:false};
+  }
+});
+cv.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, toP(e));
+  const L = selL(); if (!L || !gesture) return;
+  if (gesture.type === 'move' && ptrs.size === 1){
+    const p = ptrs.get(e.pointerId);
+    let nx = gesture.x0 + p.x - gesture.p0.x, ny = gesture.y0 + p.y - gesture.p0.y;
+    const snap = 20 * P.w / cv.clientWidth;               // snap to centre lines
+    if (Math.abs(nx - P.w/2) < snap) nx = P.w/2;
+    if (Math.abs(ny - P.h/2) < snap) ny = P.h/2;
+    setVal(L, 'x', Math.round(nx)); setVal(L, 'y', Math.round(ny)); gesture.moved = true;
+  } else if (gesture.type === 'pinch' && ptrs.size === 2){
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(b.x-a.x, b.y-a.y), ang = Math.atan2(b.y-a.y, b.x-a.x);
+    setVal(L, 'scale', Math.round(clamp(gesture.s0 * d / gesture.d0, 1, 1000)));
+    let rot = gesture.r0 + (ang - gesture.a0) * 180 / Math.PI;
+    const near = Math.round(rot / 45) * 45; if (Math.abs(rot - near) < 4) rot = near;   // snap to 45°
+    setVal(L, 'rotation', Math.round(rot)); gesture.moved = true;
+  }
+  render(); refreshPanelValues();
+});
+function endPtr(e){
+  ptrs.delete(e.pointerId);
+  if (gesture && gesture.moved){ commit(); renderTimeline(); }
+  gesture = null;
+}
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+
+/* ===================== Playback ===================== */
+let raf = 0, lastTs = 0;
+function play(){
+  if (playing) return; ensureAudio();
+  if (time >= P.dur - 1/P.fps) time = 0;
+  playing = true; $('#play').textContent = '❚❚'; lastTs = performance.now();
+  syncMedia(true);
+  const step = ts => {
+    if (!playing) return;
+    time += (ts - lastTs) / 1000; lastTs = ts;
+    if (time >= P.dur){ time = 0; syncMedia(false); }
+    syncMedia(true); render(); followPlayhead(); refreshPanelValues();
+    raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
+function pause(){
+  playing = false; cancelAnimationFrame(raf); $('#play').textContent = '▶';
+  syncMedia(false); render(); refreshPanel();
+}
+function seek(t){
+  time = clamp(Math.round(t * P.fps) / P.fps, 0, P.dur);
+  syncMedia(playing); render(); refreshPanel();
+}
+function updateTimeUI(){
+  $('#timeLbl').innerHTML = `<b>${fmt(time)}</b> / ${fmt(P.dur)}`;
+  const ph = $('#playhead'); if (ph) ph.style.left = (navW() + time * pps) + 'px';
+}
+function followPlayhead(){
+  const tl = $('#tl'), x = navW() + time * pps;
+  if (x > tl.scrollLeft + tl.clientWidth - 30 || x < tl.scrollLeft + navW()) tl.scrollLeft = x - navW() - 20;
+}
+
+/* ===================== Timeline ===================== */
+const navW = () => 88;
+function renderTimeline(){
+  const inner = $('#tlInner'), W = P.dur * pps;
+  inner.style.width = (navW() + W + 60) + 'px';
+  const step = pps >= 50 ? 1 : pps >= 25 ? 2 : 5;
+  let ticks = '';
+  for (let s = 0; s <= P.dur + 1e-6; s += step){
+    ticks += `<div class="tick" style="left:${s*pps}px">${s}s</div>`;
+    if (pps >= 80 && s < P.dur) for (let q = 1; q < 4; q++) ticks += `<div class="tick minor" style="left:${(s+q/4)*pps}px"></div>`;
+  }
+  let rows = '';
+  for (const L of P.layers){
+    const times = new Set();
+    for (const k in L.kf) for (const f of L.kf[k]) times.add(+(start(L) + f.t).toFixed(3));
+    const kfs = L.id === sel ? [...times].map(t => `<div class="kfd" data-t="${t}" style="left:${navW() + t*pps}px"></div>`).join('') : '';
+    rows += `<div class="row${L.id === sel ? ' sel' : ''}" data-id="${L.id}">
+      <div class="name" data-id="${L.id}"><b>${ICON[L.type]}</b><span>${esc(L.name)}</span></div>
+      <div class="track"><div class="bar ${L.type}${L.hidden ? ' hidden' : ''}" data-id="${L.id}" style="left:${L.in*pps}px;width:${Math.max(4,(L.out-L.in)*pps)}px">
+        <div class="handle l" data-id="${L.id}"></div><div class="handle r" data-id="${L.id}"></div></div></div>${kfs}</div>`;
+  }
+  if (!P.layers.length) rows = `<div class="hint" style="padding:12px">No layers yet — tap <b>＋ Add</b> below.</div>`;
+  inner.innerHTML = `<div class="ruler"><div class="corner">Layers</div><div class="ticks" style="width:${W}px">${ticks}</div></div>${rows}<div id="playhead"></div>`;
+  updateTimeUI();
+}
+let tlDrag = null;
+$('#tlInner').addEventListener('pointerdown', e => {
+  const t = e.target;
+  const xToT = cx => { const r = $('#tlInner').getBoundingClientRect(); return (cx - r.left - navW()) / pps; };
+  if (t.closest('.ruler')){ if (playing) pause(); tlDrag = {type:'scrub'}; t.setPointerCapture(e.pointerId); seek(xToT(e.clientX)); return; }
+  if (t.classList.contains('kfd')){ seek(+t.dataset.t); return; }
+  const id = t.dataset.id || (t.closest('[data-id]') || {}).dataset?.id;
+  if (t.classList.contains('handle') || t.classList.contains('bar')){
+    const L = L_(id); if (!L) return;
+    if (sel !== id){ sel = id; onSelChange(); }
+    tlDrag = {type: t.classList.contains('l') ? 'trimL' : t.classList.contains('r') ? 'trimR' : 'move', L, x0: e.clientX, in0: L.in, out0: L.out, off0: L.offset || 0, moved: false, bar: $(`.bar[data-id="${id}"]`)};
+    t.setPointerCapture(e.pointerId); return;
+  }
+  if (t.closest('.name')){ sel = id; onSelChange(); return; }
+  if (t.closest('.track')) tlDrag = {type:'tap', x0: e.clientX, t: xToT(e.clientX)};
+});
+$('#tlInner').addEventListener('pointermove', e => {
+  if (!tlDrag) return;
+  if (tlDrag.type === 'scrub'){ const r = $('#tlInner').getBoundingClientRect(); seek((e.clientX - r.left - navW()) / pps); return; }
+  if (!tlDrag.L) return;
+  const d = Math.round((e.clientX - tlDrag.x0) / pps * P.fps) / P.fps, D = tlDrag, L = D.L;
+  if (Math.abs(e.clientX - D.x0) > 3) D.moved = true;
+  if (!D.moved) return;
+  const m = media[L.style.mediaId], mdur = (m && m.kind !== 'image' && m.dur) ? m.dur : Infinity;
+  if (D.type === 'move'){ const len = D.out0 - D.in0; L.in = clamp(D.in0 + d, -len + .1, P.dur - .1); L.out = L.in + len; }
+  if (D.type === 'trimL'){ const nin = clamp(D.in0 + d, D.in0 - D.off0, D.out0 - .1); L.offset = D.off0 + (nin - D.in0); L.in = nin; }
+  if (D.type === 'trimR'){ L.out = clamp(D.out0 + d, L.in + .1, Math.min(P.dur, start(L) + mdur)); }
+  D.bar.style.left = L.in * pps + 'px'; D.bar.style.width = (L.out - L.in) * pps + 'px';
+  render();
+});
+function tlUp(e){
+  if (!tlDrag) return;
+  if (tlDrag.type === 'tap' && Math.abs(e.clientX - tlDrag.x0) < 6) seek(tlDrag.t);
+  if (tlDrag.L && tlDrag.moved){ commit(); renderTimeline(); syncMedia(false); render(); }
+  tlDrag = null;
+}
+$('#tlInner').addEventListener('pointerup', tlUp);
+$('#tlInner').addEventListener('pointercancel', () => { tlDrag = null; });
+
+/* ===================== History & persistence ===================== */
+const snap = () => JSON.stringify(P);
+function commit(){
+  const s = snap(); if (s === lastSnap) return;
+  history.push(lastSnap); if (history.length > 80) history.shift();
+  lastSnap = s; future = []; updateUndo(); save();
+}
+function updateUndo(){ $('#undo').disabled = !history.length; $('#redo').disabled = !future.length; }
+function restore(s){ P = JSON.parse(s); lastSnap = s; if (sel && !L_(sel)) sel = null; fitCanvas(); renderTimeline(); refreshPanel(); syncMedia(false); render(); save(); updateUndo(); }
+$('#undo').onclick = () => { if (!history.length) return; future.push(lastSnap); restore(history.pop()); };
+$('#redo').onclick = () => { if (!future.length) return; history.push(lastSnap); restore(future.pop()); };
+let saveT;
+function save(){ clearTimeout(saveT); saveT = setTimeout(() => idb.set('kv', 'project', snap()), 400); }
+
+/* ===================== Layer operations ===================== */
+function addLayer(L, atTop = true){
+  if (atTop) P.layers.unshift(L); else P.layers.push(L);
+  sel = L.id; commit(); renderTimeline(); onSelChange(); render();
+}
+function fitMedia(L, mode){
+  const m = media[L.style.mediaId]; if (!m) return;
+  const f = mode === 'fill' ? Math.max(P.w/m.w, P.h/m.h) : Math.min(P.w/m.w, P.h/m.h);
+  L.props.x = P.w/2; L.props.y = P.h/2; L.props.scale = Math.round(f * 1000) / 10;
+  delete L.kf.x; delete L.kf.y; delete L.kf.scale;
+}
+async function importFiles(files, kindHint){
+  for (const f of files){
+    const kind = kindHint || (f.type.startsWith('video') ? 'video' : f.type.startsWith('audio') ? 'audio' : 'image');
+    const id = uid(); toast('Importing ' + f.name + '…');
+    const m = await loadMediaMeta(id, f, kind, f.name);
+    idb.set('media', id, {blob: f, kind, name: f.name});
+    const L = makeLayer(kind, {mediaId: id, name: f.name.replace(/\.[^.]+$/, '').slice(0, 24), in: kind === 'image' ? undefined : +time.toFixed(3)});
+    if (kind !== 'image' && m.dur) L.out = Math.min(P.dur, L.in + m.dur);
+    if (kind === 'audio' && !m.dur) L.out = P.dur;
+    if (kind === 'video' || kind === 'image') fitMedia(L, kind === 'video' ? 'fill' : 'fit');
+    addLayer(L, kind !== 'audio');
+  }
+}
+$('#fileIn').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
+$('#audioIn').onchange = e => { importFiles([...e.target.files], 'audio'); e.target.value = ''; };
+
+function layerAction(act){
+  const L = selL(); if (!L) return;
+  const i = P.layers.indexOf(L);
+  if (act === 'delete'){ P.layers.splice(i, 1); if (els[L.id]) { els[L.id].pause(); delete els[L.id]; } sel = null; }
+  if (act === 'dup'){ const c = JSON.parse(JSON.stringify(L)); c.id = uid(); c.name = L.name + ' copy'; P.layers.splice(i, 0, c); sel = c.id; }
+  if (act === 'up' && i > 0){ P.layers.splice(i, 1); P.layers.splice(i - 1, 0, L); }
+  if (act === 'down' && i < P.layers.length - 1){ P.layers.splice(i, 1); P.layers.splice(i + 1, 0, L); }
+  if (act === 'hide') L.hidden = !L.hidden;
+  if (act === 'split'){
+    if (time <= L.in + .05 || time >= L.out - .05) return toast('Move the playhead inside the layer to split');
+    const c = JSON.parse(JSON.stringify(L)); c.id = uid();
+    c.offset = (L.offset || 0) + (time - L.in); c.in = time; L.out = time; P.layers.splice(i, 0, c); sel = c.id;
+  }
+  if (act === 'trimIn'){ if (time < L.out - .05){ L.offset = (L.offset||0) + (time - L.in); L.in = time; } }
+  if (act === 'trimOut'){ if (time > L.in + .05) L.out = time; }
+  commit(); renderTimeline(); onSelChange(); syncMedia(false); render();
+}
+
+/* ===================== Presets ===================== */
+function base(L, k){ return L.kf[k] && L.kf[k].length ? val(L, k, start(L) + L.kf[k][L.kf[k].length-1].t) : L.props[k]; }
+function kfs(L, k, list){ for (const [t, v, e] of list) upsertKf(L, k, v, t, e || 'easeInOut'); }
+const PRESETS = [
+  {grp:'In', name:'Fade In', fn: L => { const a = L.in, o = base(L,'opacity'); kfs(L,'opacity',[[a,0,'easeOut'],[a+.5,o]]); }},
+  {grp:'In', name:'Slide Up', fn: L => { const a = L.in, y = base(L,'y'), o = base(L,'opacity'); kfs(L,'y',[[a,y+260,'easeOut'],[a+.6,y]]); kfs(L,'opacity',[[a,0,'easeOut'],[a+.4,o]]); }},
+  {grp:'In', name:'Slide Down', fn: L => { const a = L.in, y = base(L,'y'), o = base(L,'opacity'); kfs(L,'y',[[a,y-260,'easeOut'],[a+.6,y]]); kfs(L,'opacity',[[a,0,'easeOut'],[a+.4,o]]); }},
+  {grp:'In', name:'From Right', fn: L => { const a = L.in, x = base(L,'x'); kfs(L,'x',[[a,x+P.w,'easeOut'],[a+.6,x]]); }},
+  {grp:'In', name:'From Left', fn: L => { const a = L.in, x = base(L,'x'); kfs(L,'x',[[a,x-P.w,'easeOut'],[a+.6,x]]); }},
+  {grp:'In', name:'Pop', fn: L => { const a = L.in, s = base(L,'scale'), o = base(L,'opacity'); kfs(L,'scale',[[a,0,'back'],[a+.45,s]]); kfs(L,'opacity',[[a,0,'linear'],[a+.15,o]]); }},
+  {grp:'In', name:'Zoom In', fn: L => { const a = L.in, s = base(L,'scale'), o = base(L,'opacity'); kfs(L,'scale',[[a,s*1.8,'easeOut'],[a+.6,s]]); kfs(L,'opacity',[[a,0,'easeOut'],[a+.4,o]]); }},
+  {grp:'In', name:'Spin In', fn: L => { const a = L.in, s = base(L,'scale'), r = base(L,'rotation'); kfs(L,'rotation',[[a,r-180,'easeOut'],[a+.7,r]]); kfs(L,'scale',[[a,0,'easeOut'],[a+.7,s]]); }},
+  {grp:'In', name:'Blur In', fn: L => { const a = L.in, o = base(L,'opacity'); kfs(L,'blur',[[a,40,'easeOut'],[a+.7,0]]); kfs(L,'opacity',[[a,0,'easeOut'],[a+.4,o]]); }},
+  {grp:'In', name:'Drop Bounce', fn: L => { const a = L.in, y = base(L,'y'); kfs(L,'y',[[a,y-P.h*.6,'bounce'],[a+1,y]]); }},
+  {grp:'In', name:'Typewriter', text:true, fn: L => { const a = L.in, n = L.style.text.length; kfs(L,'reveal',[[a,0,'linear'],[a+Math.max(.5, n*.06),100]]); }},
+  {grp:'Out', name:'Fade Out', fn: L => { const b = L.out, o = base(L,'opacity'); kfs(L,'opacity',[[b-.5,o,'easeIn'],[b-1/P.fps,0]]); }},
+  {grp:'Out', name:'Slide Out Up', fn: L => { const b = L.out, y = val(L,'y',b-.6), o = base(L,'opacity'); kfs(L,'y',[[b-.6,y,'easeIn'],[b-1/P.fps,y-260]]); kfs(L,'opacity',[[b-.4,o,'easeIn'],[b-1/P.fps,0]]); }},
+  {grp:'Out', name:'Shrink Out', fn: L => { const b = L.out, s = val(L,'scale',b-.4); kfs(L,'scale',[[b-.4,s,'easeIn'],[b-1/P.fps,0]]); }},
+  {grp:'Out', name:'Blur Out', fn: L => { const b = L.out, o = base(L,'opacity'); kfs(L,'blur',[[b-.6,0,'easeIn'],[b-1/P.fps,40]]); kfs(L,'opacity',[[b-.5,o,'easeIn'],[b-1/P.fps,0]]); }},
+  {grp:'Loop', name:'Slow Zoom', fn: L => { const s = base(L,'scale'); kfs(L,'scale',[[L.in,s,'linear'],[L.out-1/P.fps,s*1.15]]); }},
+  {grp:'Loop', name:'Pulse', fn: L => { const s = base(L,'scale'); for (let t = L.in, i = 0; t < L.out; t += .5, i++) upsertKf(L,'scale',i%2 ? s*1.08 : s,t,'easeInOut'); }},
+  {grp:'Loop', name:'Float', fn: L => { const y = base(L,'y'); for (let t = L.in, i = 0; t < L.out; t += 1, i++) upsertKf(L,'y',i%2 ? y-25 : y+25,t,'easeInOut'); }},
+  {grp:'Loop', name:'Shake', fn: L => { const x = base(L,'x'), r = base(L,'rotation'); let i = 0; for (let t = L.in; t < L.out; t += .08, i++){ upsertKf(L,'x',x+(Math.random()-.5)*30,t,'linear'); upsertKf(L,'rotation',r+(Math.random()-.5)*4,t,'linear'); } }},
+  {grp:'Loop', name:'Spin', fn: L => { const r = base(L,'rotation'); kfs(L,'rotation',[[L.in,r,'linear'],[L.out-1/P.fps,r+360*Math.max(1,Math.round((L.out-L.in)/2))]]); }},
+];
+
+/* ===================== Panels ===================== */
+function onSelChange(){ renderTimeline(); refreshPanel(); render(); }
+function setTab(t){
+  const panel = $('#panel');
+  if (t === tab && !panel.classList.contains('closed') && innerWidth < 900){ panel.classList.add('closed'); }
+  else { tab = t; panel.classList.remove('closed'); }
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab && !panel.classList.contains('closed')));
+  refreshPanel(); requestAnimationFrame(fitCanvas);
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+
+function refreshPanel(){
+  const p = $('#panel'), L = selL();
+  if (tab === 'add') p.innerHTML = addPanel();
+  else if (tab === 'animate') p.innerHTML = L ? animatePanel(L) : `<div class="hint">Select a layer (tap it on the canvas or the timeline) to animate it.<br><br>Tip: tap ⏱ on a property to start keyframing it, then move the playhead and change the value — a new keyframe is added automatically, just like on desktop.</div>`;
+  else if (tab === 'style') p.innerHTML = L ? stylePanel(L) : `<div class="hint">Select a layer to edit its text, colours, size and more.</div>`;
+  else if (tab === 'presets') p.innerHTML = L ? presetPanel(L) : `<div class="hint">Select a layer, then tap a preset to animate it in one tap.</div>`;
+  else if (tab === 'project') p.innerHTML = projectPanel();
+}
+function refreshPanelValues(){
+  const L = selL(); if (!L || tab !== 'animate') return;
+  document.querySelectorAll('#panel .prop').forEach(row => {
+    const k = row.dataset.k, v = val(L, k), r = Math.round(v * 10) / 10;
+    const n = row.querySelector('input[type=number]'), s = row.querySelector('input[type=range]');
+    if (document.activeElement !== n) n.value = r;
+    if (document.activeElement !== s) s.value = v;
+    const has = kfIndex(L, k) >= 0; row.querySelector('.kfb').classList.toggle('on', has);
+  });
+}
+function addPanel(){
+  return `<h4>Layers</h4><div class="grid">
+    <button data-add="text"><span class="ic">T</span>Text</button>
+    <button data-add="title"><span class="ic">𝐓</span>Big Title</button>
+    <button data-add="rect"><span class="ic">■</span>Rectangle</button>
+    <button data-add="ellipse"><span class="ic">●</span>Circle</button>
+    <button data-add="media"><span class="ic">🖼</span>Photo / Video</button>
+    <button data-add="audio"><span class="ic">♪</span>Music</button>
+    <button data-add="solid"><span class="ic">▦</span>Background</button>
+  </div>
+  <h4>Quick templates</h4><div class="grid">
+    <button data-add="tplIntro"><span class="ic">✦</span>Reel intro</button>
+    <button data-add="tplLower"><span class="ic">▭</span>Name strip</button>
+    <button data-add="tplCaption"><span class="ic">💬</span>Caption</button>
+  </div>`;
+}
+function propRow(L, k){
+  const d = PROPS[k], v = val(L, k), has = !!(L.kf[k] && L.kf[k].length), i = kfIndex(L, k);
+  const ease = i >= 0 ? L.kf[k][i].ease : null;
+  let min = d.min, max = d.max; if (k === 'x') { min = -P.w*.5; max = P.w*1.5; } if (k === 'y') { min = -P.h*.5; max = P.h*1.5; }
+  return `<div class="prop" data-k="${k}">
+    <div class="top"><button class="sw${has ? ' on' : ''}" data-act="sw" title="Animate this property">⏱</button>
+      <span class="lbl">${d.label}</span>
+      <button data-act="prev" title="Previous keyframe" ${has ? '' : 'disabled'}>◀</button>
+      <button class="kfb${i >= 0 ? ' on' : ''}" data-act="kf" title="Add/remove keyframe here">◆</button>
+      <button data-act="next" title="Next keyframe" ${has ? '' : 'disabled'}>▶</button>
+      <input type="number" step="${d.step}" value="${Math.round(v*10)/10}"></div>
+    <input type="range" min="${min}" max="${max}" step="${d.step}" value="${v}">
+    ${ease ? `<div class="ease">Ease to next key: <select data-act="ease">${Object.keys(EASES).map(e => `<option value="${e}"${e === ease ? ' selected' : ''}>${EASE_NAMES[e]}</option>`).join('')}</select></div>` : ''}
+  </div>`;
+}
+function animatePanel(L){
+  if (L.type === 'audio') return `<div class="hint">Music layers have no visual properties. Use the <b>Layer</b> tab to set volume.</div>`;
+  return `<div class="hint" style="padding-top:0">Editing <b>${esc(L.name)}</b> at <b>${fmt(time)}</b>. Drag on the canvas to move it, pinch to scale or rotate.</div>` +
+    Object.keys(PROPS).filter(k => applies(L, k)).map(k => propRow(L, k)).join('') +
+    `<div class="actions"><button data-act="clearAnim">Remove all keyframes</button></div>`;
+}
+function field(label, html){ return `<div class="field"><label>${label}</label><div class="grow">${html}</div></div>`; }
+const inp = (k, v, type = 'text', extra = '') => `<input type="${type}" data-st="${k}" value="${esc(v)}" ${extra}>`;
+const rng = (k, v, min, max, step = 1) => `<input type="range" data-st="${k}" min="${min}" max="${max}" step="${step}" value="${v}">`;
+function stylePanel(L){
+  const st = L.style; let h = field('Name', `<input type="text" data-name value="${esc(L.name)}" style="width:100%">`);
+  if (L.type === 'text'){
+    h += `<h4>Text</h4>` + `<div class="field"><textarea data-st="text">${esc(st.text)}</textarea></div>`;
+    h += field('Font', `<select data-st="font" style="width:100%">${FONTS.map(f => `<option value='${f}'${f === st.font ? ' selected' : ''} style='font-family:${f}'>${f.split(',')[0].replace(/"/g,'')}</option>`).join('')}</select>`);
+    h += field('Weight', `<select data-st="weight">${[300,400,600,800,900].map(w => `<option${w == st.weight ? ' selected' : ''}>${w}</option>`).join('')}</select>`);
+    h += field('Size ' + st.size, rng('size', st.size, 20, 500));
+    h += field('Letter spacing', rng('track', st.track || 0, -10, 60));
+    h += field('Line height', rng('lineH', st.lineH, .7, 2.5, .05));
+    h += field('Align', `<div class="seg">${['left','center','right'].map(a => `<button data-align="${a}" class="${st.align === a ? 'on' : ''}">${a}</button>`).join('')}</div>`);
+    h += field('Colour', inp('color', st.color, 'color'));
+    h += field('Outline', inp('stroke', st.stroke, 'color') + ' ' + rng('strokeW', st.strokeW, 0, 40));
+  }
+  if (L.type === 'rect' || L.type === 'ellipse'){
+    h += `<h4>Shape</h4>`;
+    h += field('Width', inp('w', st.w, 'number', 'style="width:90px"')) + field('Height', inp('h', st.h, 'number', 'style="width:90px"'));
+    if (L.type === 'rect') h += field('Corners', rng('radius', st.radius, 0, 600));
+    h += field('Fill', inp('fill', st.fill, 'color') + ` <label style="font-size:12px;color:var(--dim)"><input type="checkbox" data-grad ${st.fill2 ? 'checked' : ''}> gradient</label> ` + (st.fill2 ? inp('fill2', st.fill2, 'color') : ''));
+    h += field('Outline', inp('stroke', st.stroke, 'color') + ' ' + rng('strokeW', st.strokeW, 0, 60));
+  }
+  if (L.type === 'image' || L.type === 'video'){
+    h += `<h4>Media</h4>` + field('Fit', `<div class="seg"><button data-fit="fit">Fit</button><button data-fit="fill">Fill frame</button></div>`);
+    h += field('Rounded', rng('radius', st.radius || 0, 0, 800));
+  }
+  if (L.type === 'video' || L.type === 'audio') h += field('Volume', rng('volume', st.volume ?? 100, 0, 100));
+  if (L.type !== 'audio'){
+    h += `<h4>Effects</h4>` + field('Glow / shadow', inp('glow', st.glow, 'color') + ' ' + rng('glowSize', st.glowSize || 0, 0, 120));
+    h += field('Blend mode', `<select data-blend>${Object.entries(BLENDS).map(([k, n]) => `<option value="${k}"${k === L.blend ? ' selected' : ''}>${n}</option>`).join('')}</select>`);
+  }
+  h += `<h4>Timing</h4><div class="hint" style="padding:0 0 4px">In ${fmt(L.in)} → Out ${fmt(L.out)}. Drag the bar or its edges in the timeline, or use:</div>
+    <div class="actions"><button data-la="trimIn">[ Start here</button><button data-la="trimOut">End here ]</button><button data-la="split">✂ Split</button></div>
+    <h4>Layer</h4><div class="actions">
+    <button data-la="up">↑ Forward</button><button data-la="down">↓ Back</button><button data-la="dup">⧉ Duplicate</button>
+    <button data-la="hide">${L.hidden ? '👁 Show' : '🚫 Hide'}</button><button data-la="delete" style="color:var(--danger)">🗑 Delete</button></div>`;
+  return h;
+}
+function presetPanel(L){
+  const groups = {In:'Animate in (from layer start)', Out:'Animate out (at layer end)', Loop:'Whole layer'};
+  return `<div class="hint" style="padding-top:0">Applying to <b>${esc(L.name)}</b>. Presets add keyframes you can fine-tune in <b>Animate</b>.</div>` +
+    Object.entries(groups).map(([g, title]) => `<h4>${title}</h4><div class="grid">` +
+      PRESETS.map((p, i) => [p, i]).filter(([p]) => p.grp === g && (!p.text || L.type === 'text') && L.type !== 'audio')
+        .map(([p, i]) => `<button data-preset="${i}">${p.name}</button>`).join('') + `</div>`).join('') +
+    `<div class="actions"><button data-act="clearAnim">Remove all keyframes</button></div>`;
+}
+const ASPECTS = [['9:16 Reel',1080,1920],['4:5 Post',1080,1350],['1:1 Square',1080,1080],['16:9 YouTube',1920,1080]];
+function projectPanel(){
+  return field('Name', `<input type="text" data-proj="name" value="${esc(P.name)}" style="width:100%">`) +
+    `<h4>Format</h4><div class="seg">${ASPECTS.map(([n, w, h]) => `<button data-aspect="${w}x${h}" class="${P.w === w && P.h === h ? 'on' : ''}">${n}</button>`).join('')}</div>` +
+    field('Duration (s)', `<input type="number" data-proj="dur" min="1" max="180" step="0.5" value="${P.dur}" style="width:90px">`) +
+    field('Frame rate', `<div class="seg">${[24,30,60].map(f => `<button data-fps="${f}" class="${P.fps === f ? 'on' : ''}">${f}</button>`).join('')}</div>`) +
+    field('Background', `<input type="color" data-proj="bg" value="${P.bg}">`) +
+    `<h4>Output</h4><div class="actions"><button class="primary" data-pa="export">⬇ Export video</button><button data-pa="png">Save frame (PNG)</button></div>
+     <h4>Project</h4><div class="actions"><button data-pa="new" style="color:var(--danger)">New empty project</button><button data-pa="demo">Load demo</button></div>
+     <div class="hint">Your project saves automatically on this device. Tip: add this page to your home screen to use it like an app.</div>`;
+}
+
+/* ---- panel events (delegated) ---- */
+const panel = $('#panel');
+panel.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const L = selL();
+  if (b.dataset.add) return addFromPanel(b.dataset.add);
+  if (b.dataset.la) return layerAction(b.dataset.la);
+  if (b.dataset.preset){ PRESETS[+b.dataset.preset].fn(L); commit(); renderTimeline(); render(); toast(PRESETS[+b.dataset.preset].name + ' added'); if (!playing){ seek(L.in); play(); } return; }
+  if (b.dataset.align){ L.style.align = b.dataset.align; commit(); render(); refreshPanel(); return; }
+  if (b.dataset.fit){ fitMedia(L, b.dataset.fit); commit(); render(); renderTimeline(); return; }
+  if (b.dataset.aspect){ const [w, h] = b.dataset.aspect.split('x').map(Number); for (const l of P.layers){ l.props.x *= w/P.w; l.props.y *= h/P.h; } P.w = w; P.h = h; commit(); fitCanvas(); refreshPanel(); return; }
+  if (b.dataset.fps){ P.fps = +b.dataset.fps; commit(); refreshPanel(); return; }
+  if (b.dataset.pa === 'export') return exportVideo();
+  if (b.dataset.pa === 'png') return savePNG();
+  if (b.dataset.pa === 'new'){ if (confirm('Start a new empty project? This replaces the current one.')){ P = newProject(); sel = null; time = 0; commit(); fitCanvas(); renderTimeline(); refreshPanel(); } return; }
+  if (b.dataset.pa === 'demo'){ P = demoProject(); sel = null; time = 0; commit(); fitCanvas(); renderTimeline(); refreshPanel(); return; }
+  const row = b.closest('.prop'), act = b.dataset.act;
+  if (act === 'clearAnim'){ L.kf = {}; commit(); renderTimeline(); refreshPanel(); render(); return; }
+  if (!row || !L) return;
+  const k = row.dataset.k;
+  if (act === 'sw'){
+    if (L.kf[k] && L.kf[k].length){ L.props[k] = val(L, k); delete L.kf[k]; }
+    else upsertKf(L, k, L.props[k]);
+  }
+  if (act === 'kf'){
+    const i = kfIndex(L, k);
+    if (i >= 0){ const v = val(L, k); L.kf[k].splice(i, 1); if (!L.kf[k].length){ delete L.kf[k]; L.props[k] = v; } }
+    else upsertKf(L, k, val(L, k));
+  }
+  if (act === 'prev' || act === 'next'){
+    const lt = time - start(L), a = L.kf[k] || [];
+    const f = act === 'prev' ? [...a].reverse().find(f => f.t < lt - frameEps()) : a.find(f => f.t > lt + frameEps());
+    if (f) seek(start(L) + f.t); return;
+  }
+  commit(); renderTimeline(); refreshPanel(); render();
+});
+panel.addEventListener('input', e => {
+  const t = e.target, L = selL();
+  const row = t.closest('.prop');
+  if (row && L && (t.type === 'range' || t.type === 'number')){
+    const v = parseFloat(t.value); if (isNaN(v)) return;
+    setVal(L, row.dataset.k, v);
+    const other = row.querySelector(t.type === 'range' ? 'input[type=number]' : 'input[type=range]'); other.value = t.type === 'range' ? Math.round(v*10)/10 : v;
+    render(); return;
+  }
+  if (t.dataset.st && L){
+    const k = t.dataset.st; L.style[k] = (t.type === 'range' || t.type === 'number') ? parseFloat(t.value) : t.value;
+    if (k === 'size'){ const lb = t.closest('.field').querySelector('label'); lb.textContent = 'Size ' + t.value; }
+    if (k === 'text' && L.name.startsWith('Text') || k === 'text' && L._autoName){ L._autoName = true; L.name = t.value.split('\n')[0].slice(0, 20) || 'Text'; }
+    render(); return;
+  }
+  if (t.hasAttribute('data-name') && L){ L.name = t.value; return; }
+  if (t.dataset.proj === 'name'){ P.name = t.value; return; }
+  if (t.dataset.proj === 'bg'){ P.bg = t.value; render(); return; }
+});
+panel.addEventListener('change', e => {
+  const t = e.target, L = selL();
+  if (t.dataset.act === 'ease' && L){ const k = t.closest('.prop').dataset.k, i = kfIndex(L, k); if (i >= 0) L.kf[k][i].ease = t.value; }
+  if (t.hasAttribute('data-blend') && L) L.blend = t.value;
+  if (t.hasAttribute('data-grad') && L){ L.style.fill2 = t.checked ? '#1b0f3a' : ''; refreshPanel(); }
+  if (t.dataset.proj === 'dur'){
+    const d = clamp(parseFloat(t.value) || P.dur, 1, 180);
+    for (const l of P.layers) if (Math.abs(l.out - P.dur) < .01 && (l.type === 'text' || l.type === 'rect' || l.type === 'ellipse' || l.type === 'image')) l.out = d;
+    P.dur = d; time = Math.min(time, d);
+  }
+  commit(); renderTimeline(); render();
+});
+
+function addFromPanel(what){
+  if (what === 'media') return $('#fileIn').click();
+  if (what === 'audio') return $('#audioIn').click();
+  if (what === 'text') return addLayer(makeLayer('text'));
+  if (what === 'title') return addLayer(makeLayer('text', {name:'Title', style:{text:'BIG TITLE', font:FONTS[1], size:170, weight:900, glowSize:30}}));
+  if (what === 'rect') return addLayer(makeLayer('rect'));
+  if (what === 'ellipse') return addLayer(makeLayer('ellipse', {style:{fill:'#ff4d8d'}}));
+  if (what === 'solid') return addLayer(makeLayer('rect', {name:'Background', in:0, style:{w:P.w, h:P.h, radius:0, fill:'#2b1a5e', fill2:'#0b0b16'}}), false);
+  if (what === 'tplIntro'){
+    const a = time;
+    const t1 = makeLayer('text', {name:'Intro title', in:a, style:{text:'BEST SHOTS', font:FONTS[1], size:150, weight:900, glowSize:40}, props:{y:P.h*.45}});
+    const t2 = makeLayer('text', {name:'Intro sub', in:a+.3, style:{text:'by your studio', size:70, weight:400, color:'#c9c2ff', track:8}, props:{y:P.h*.45+170}});
+    const ln = makeLayer('rect', {name:'Intro line', in:a+.15, style:{w:500, h:10, radius:5, fill:'#7c5cff'}, props:{y:P.h*.45+95}});
+    PRESETS.find(p => p.name === 'Pop').fn(t1); PRESETS.find(p => p.name === 'Slide Up').fn(t2);
+    kfs(ln, 'scale', [[ln.in, 0, 'easeOut'], [ln.in+.5, 100]]);
+    P.layers.unshift(ln, t2, t1); sel = t1.id; commit(); renderTimeline(); onSelChange(); if (!playing){ seek(a); play(); } return;
+  }
+  if (what === 'tplLower'){
+    const a = time, y = P.h * .78;
+    const bg = makeLayer('rect', {name:'Strip', in:a, style:{w:P.w*.8, h:150, radius:24, fill:'#7c5cff', fill2:'#4b2fd6'}, props:{y}});
+    const tx = makeLayer('text', {name:'Strip text', in:a+.2, style:{text:'Your Name · Role', size:70, weight:800}, props:{y}});
+    PRESETS.find(p => p.name === 'From Left').fn(bg); PRESETS.find(p => p.name === 'Fade In').fn(tx);
+    P.layers.unshift(tx, bg); sel = tx.id; commit(); renderTimeline(); onSelChange(); if (!playing){ seek(a); play(); } return;
+  }
+  if (what === 'tplCaption'){
+    const L = makeLayer('text', {name:'Caption', style:{text:'Tap Layer tab\nto edit me', size:90, weight:800, color:'#ffffff', stroke:'#000000', strokeW:14}, props:{y:P.h*.7}});
+    PRESETS.find(p => p.name === 'Pop').fn(L); return addLayer(L);
+  }
+}
+
+/* ===================== Export ===================== */
+function pickMime(){
+  const c = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  return c.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+}
+function overlay(html){ $('#ovBox').innerHTML = html; $('#overlay').classList.add('show'); }
+function closeOverlay(){ $('#overlay').classList.remove('show'); }
+let cancelExport = false;
+async function exportVideo(){
+  if (!window.MediaRecorder || !cv.captureStream) return alert('Video export needs a newer browser (Chrome, or Safari on iOS 14.3+).');
+  pause(); ensureAudio();
+  const mime = pickMime();
+  const stream = cv.captureStream(P.fps);
+  if (audioDest && P.layers.some(l => l.type === 'video' || l.type === 'audio')) audioDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+  let rec;
+  try { rec = new MediaRecorder(stream, mime ? {mimeType: mime, videoBitsPerSecond: 12e6} : {videoBitsPerSecond: 12e6}); }
+  catch(e){ return alert('Could not start the recorder: ' + e.message); }
+  const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const stopped = new Promise(r => rec.onstop = r);
+  exporting = true; cancelExport = false;
+  overlay(`<b>Exporting ${P.w}×${P.h}…</b><div class="progress"><div id="prog"></div></div><div class="hint">Keep this screen open. Export runs in real time (${P.dur}s).</div><button id="cancelEx">Cancel</button>`);
+  $('#cancelEx').onclick = () => cancelExport = true;
+  time = 0; syncMedia(false); render(false);
+  await new Promise(r => setTimeout(r, 150));
+  rec.start(250);
+  const t0 = performance.now();
+  await new Promise(res => {
+    const step = () => {
+      if (cancelExport){ res(); return; }
+      time = (performance.now() - t0) / 1000;
+      if (time >= P.dur){ time = P.dur - 1/P.fps; render(false); res(); return; }
+      syncMedia(true); render(false);
+      const pr = $('#prog'); if (pr) pr.style.width = (time / P.dur * 100) + '%';
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+  rec.stop(); await stopped;
+  exporting = false; playing = false; syncMedia(false); time = 0; render();
+  if (cancelExport) return closeOverlay();
+  const type = rec.mimeType || mime || 'video/webm';
+  const ext = type.includes('mp4') ? 'mp4' : 'webm';
+  const blob = new Blob(chunks, {type: type.split(';')[0]});
+  const name = (P.name || 'video').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '.' + ext;
+  const url = URL.createObjectURL(blob);
+  const file = new File([blob], name, {type: blob.type});
+  const canShare = navigator.canShare && navigator.canShare({files: [file]});
+  overlay(`<b>Done! ${(blob.size/1048576).toFixed(1)} MB · ${ext.toUpperCase()}</b>
+    <video src="${url}" controls playsinline autoplay muted loop></video>
+    <div class="actions" style="justify-content:center">
+      ${canShare ? '<button class="primary" id="shareV">Share / Save to Photos</button>' : ''}
+      <a href="${url}" download="${esc(name)}"><button ${canShare ? '' : 'class="primary"'}>⬇ Download</button></a>
+      <button id="closeOv">Close</button></div>
+    ${ext === 'webm' ? '<div class="hint">This browser records WebM. Instagram may need MP4 — Chrome 126+ and iPhone Safari record MP4 directly.</div>' : ''}`);
+  $('#closeOv').onclick = closeOverlay;
+  if (canShare) $('#shareV').onclick = () => navigator.share({files: [file], title: P.name}).catch(() => {});
+}
+function savePNG(){
+  render(false);
+  cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = (P.name || 'frame') + '.png'; a.click(); render(); }, 'image/png');
+}
+
+/* ===================== Transport buttons ===================== */
+$('#play').onclick = () => playing ? pause() : play();
+$('#toStart').onclick = () => { pause(); seek(0); $('#tl').scrollLeft = 0; };
+$('#zoomIn').onclick = () => { pps = Math.min(400, pps * 1.5); renderTimeline(); followPlayhead(); };
+$('#zoomOut').onclick = () => { pps = Math.max(10, pps / 1.5); renderTimeline(); };
+$('#exportBtn').onclick = exportVideo;
+$('#kfAll').onclick = () => {
+  const L = selL(); if (!L || L.type === 'audio') return toast('Select a layer first');
+  for (const k of ['x','y','scale','rotation','opacity']) upsertKf(L, k, val(L, k));
+  commit(); renderTimeline(); refreshPanel(); toast('Keyframes added at ' + fmt(time));
+};
+addEventListener('resize', () => { if (P) fitCanvas(); });
+addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (e.code === 'Space'){ e.preventDefault(); playing ? pause() : play(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z'){ e.preventDefault(); (e.shiftKey ? $('#redo') : $('#undo')).click(); }
+  if (e.key === 'Delete' || e.key === 'Backspace') layerAction('delete');
+  if (e.key === 'ArrowRight') seek(time + 1/P.fps);
+  if (e.key === 'ArrowLeft') seek(time - 1/P.fps);
+});
+
+/* ===================== Demo & boot ===================== */
+function demoProject(){
+  const saved = P; P = newProject(); time = 0;
+  const bg = makeLayer('rect', {name:'Background', in:0, style:{w:P.w, h:P.h, radius:0, fill:'#2b1a5e', fill2:'#07070f'}});
+  const orb = makeLayer('ellipse', {name:'Glow orb', in:0, style:{w:700, h:700, fill:'#7c5cff', glow:'#7c5cff', glowSize:120}, props:{y:P.h*.42, opacity:35, blur:30}});
+  const title = makeLayer('text', {name:'Title', in:.3, style:{text:'BEST SHOTS', font:FONTS[1], size:150, weight:900, glowSize:40}, props:{y:P.h*.42}});
+  const sub = makeLayer('text', {name:'Subtitle', in:.8, style:{text:'motion made on mobile', size:64, weight:400, color:'#c9c2ff', track:6}, props:{y:P.h*.42+160}});
+  const line = makeLayer('rect', {name:'Line', in:.6, style:{w:520, h:10, radius:5, fill:'#ffc940'}, props:{y:P.h*.42+95}});
+  const cap = makeLayer('text', {name:'Caption', in:2.5, out:9, style:{text:'Tap anything to edit it', size:66, weight:800, stroke:'#000000', strokeW:12}, props:{y:P.h*.75}});
+  P.layers = [cap, sub, line, title, orb, bg];
+  PRESETS.find(p => p.name === 'Pulse').fn(orb);
+  PRESETS.find(p => p.name === 'Pop').fn(title); PRESETS.find(p => p.name === 'Fade Out').fn(title);
+  PRESETS.find(p => p.name === 'Slide Up').fn(sub); PRESETS.find(p => p.name === 'Typewriter').fn(cap);
+  kfs(line, 'scale', [[line.in, 0, 'easeOut'], [line.in+.5, 100]]);
+  const p = P; P = saved; return p;
+}
+async function boot(){
+  let saved = null; try { saved = await idb.get('kv', 'project'); } catch(e){}
+  P = newProject();
+  if (saved){
+    try {
+      P = JSON.parse(saved);
+      const ids = [...new Set(P.layers.map(l => l.style.mediaId).filter(Boolean))];
+      for (const id of ids){ const rec = await idb.get('media', id); if (rec) await loadMediaMeta(id, rec.blob, rec.kind, rec.name); }
+    } catch(e){ P = newProject(); }
+  } else P = demoProject();
+  lastSnap = snap(); updateUndo();
+  fitCanvas(); renderTimeline(); refreshPanel();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+boot();
+</script>
+</body>
+</html>
