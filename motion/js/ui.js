@@ -31,14 +31,15 @@ const idb = (() => {
   const tx = async (s, mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction(s, mode), q = fn(t.objectStore(s)); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); };
   return { get: (s, k) => tx(s, 'readonly', o => o.get(k)).catch(() => null), set: (s, k, v) => tx(s, 'readwrite', o => o.put(v, k)).catch(() => null) };
 })();
-const snap = () => JSON.stringify(P);
+function setProj(proj, activeId){ PROJ = proj; P = compById(activeId) || compById(PROJ.main) || PROJ.comps[0]; }
+const snap = () => JSON.stringify({...PROJ, active: P.id});
 function commit(){
   const s = snap(); if (s === lastSnap) return;
   history.push(lastSnap); if (history.length > 100) history.shift();
   lastSnap = s; future = []; updateUndo(); save();
 }
 function updateUndo(){ $('#undo').disabled = !history.length; $('#redo').disabled = !future.length; }
-function restore(s){ P = JSON.parse(s); lastSnap = s; if (sel && !L_(sel)) sel = null; selK.clear(); layoutView(); renderAll(); syncMedia(false); save(); updateUndo(); }
+function restore(s){ const o = JSON.parse(s), a = o.active; delete o.active; setProj(o, a); lastSnap = s; if (sel && !L_(sel)) sel = null; selK.clear(); layoutView(); renderAll(); syncMedia(false); save(); updateUndo(); }
 $('#undo').onclick = () => { if (!history.length) return; future.push(lastSnap); restore(history.pop()); };
 $('#redo').onclick = () => { if (!future.length) return; history.push(lastSnap); restore(future.pop()); };
 let saveT;
@@ -78,7 +79,7 @@ function draw(){
 new ResizeObserver(() => { if (P){ layoutView(); requestRender(); } }).observe(stage);
 
 /* ---------- overlays ---------- */
-let pathDots = [], handles = null, pen = {pts: []};
+let pathDots = [], maskDots = [], handles = null, pen = {pts: []};
 function drawOverlays(){
   const c = ctx, px = pxC();
   c.save(); c.setTransform(Q, 0, 0, Q, 0, 0); c.filter = 'none'; c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.shadowColor = 'transparent';
@@ -94,10 +95,16 @@ function drawOverlays(){
   for (const L of P.layers) if (L.type === 'null' && isActive(L, time)){
     c.strokeStyle = L.id === sel ? '#ff8a80' : '#e2574c99'; c.lineWidth = 1.5 * px; poly(corners(L, worldMatrix(L, time))); c.stroke();
   }
-  pathDots = []; handles = null;
+  pathDots = []; maskDots = []; handles = null;
   const L = selL();
   if (L && L.type !== 'audio' && L.type !== 'adjust' && isActive(L, time)){
     const M = worldMatrix(L, time);
+    (L.masks || []).forEach((m, mi) => {
+      const pts = m.pts.map(q => M.transformPoint({x: q[0], y: q[1]}));
+      c.strokeStyle = '#ffc940'; c.lineWidth = 1.5 * px; if (m.mode === 'sub') c.setLineDash([6*px, 4*px]);
+      poly(pts); c.stroke(); c.setLineDash([]);
+      if (pts.length <= 24 && !L.locked) pts.forEach((q, pi) => { c.fillStyle = '#ffc940'; c.fillRect(q.x - 5*px, q.y - 5*px, 10*px, 10*px); maskDots.push({mi, pi, x: q.x, y: q.y}); });
+    });
     // motion path
     const xs = L.kf.x || [], ys = L.kf.y || [];
     if (xs.length > 1 || ys.length > 1){
@@ -167,7 +174,8 @@ function setTool(t){
   $('#penBar').hidden = t !== 'pen';
   stage.style.cursor = {hand:'grab', pen:'crosshair', brush:'crosshair', rect:'crosshair', ellipse:'crosshair', text:'text', anchor:'move'}[t] || 'default';
   const tips = {pen:'Tap to add points. Tap the first point to close.', brush:'Draw with your finger.', rect:'Drag to draw a rectangle.', ellipse:'Drag to draw an ellipse.', text:'Tap where the text goes.', anchor:'Drag to move the anchor point.', hand:'Drag to pan, pinch to zoom.'};
-  if (tips[t]) toast(tips[t]);
+  const MT = ['rect','ellipse','pen'].includes(t) && maskTarget();
+  if (MT) toast(`Draws a mask on "${MT.name}". Deselect it to draw a new shape.`); else if (tips[t]) toast(tips[t]);
   if (t === 'pen') $('#penInfo').textContent = 'Tap to add points';
 }
 $$('#tools button').forEach(b => b.onclick = () => setTool(b.dataset.tool));
@@ -193,6 +201,8 @@ stage.addEventListener('pointerdown', e => {
   if (tool === 'hand' || e.button === 1 || spaceHeld){ G = {type:'pan', sx: e.clientX, sy: e.clientY, px0: view.px, py0: view.py}; return; }
   if (tool === 'select'){
     const L = selL();
+    const md = L && !L.locked && maskDots.find(d => dist(p, d) < 16 * px);
+    if (md){ G = {type:'maskPt', L, md, inv: worldMatrix(L, time).inverse()}; return; }
     if (L && handles && !L.locked){
       if (handles.rot && dist(p, handles.rot) < 20 * px){ G = {type:'rot', L, c: handles.anchor, a0: ang(handles.anchor, p), r0: val(L, 'rotation')}; return; }
       if (handles.corners.some(q => dist(p, q) < 20 * px)){ G = {type:'scale', L, c: handles.anchor, d0: dist(handles.anchor, p) || 1, s0: val(L, 'scale')}; return; }
@@ -203,6 +213,7 @@ stage.addEventListener('pointerdown', e => {
     if (hit){
       const now = performance.now();
       if (lastTap.id === hit.id && now - lastTap.t < 350 && hit.type === 'text'){ selectLayer(hit.id); openTab('layer'); setTimeout(() => { const ta = $('#panel textarea[data-st=text]'); if (ta){ ta.focus(); ta.select(); } }, 50); G = null; return; }
+      if (lastTap.id === hit.id && now - lastTap.t < 350 && hit.type === 'comp'){ G = null; lastTap = {id: null, t: 0}; switchComp(hit.style.compId); return; }
       lastTap = {id: hit.id, t: now};
       if (sel !== hit.id) selectLayer(hit.id);
       const inv = parentMatrix(hit, time).inverse();
@@ -272,6 +283,7 @@ stage.addEventListener('pointermove', e => {
       setVal(G.L, 'ax', round1(a.x)); setVal(G.L, 'ay', round1(a.y)); setVal(G.L, 'x', round1(pos.x)); setVal(G.L, 'y', round1(pos.y));
       G.moved = true; break;
     }
+    case 'maskPt': { const q = G.inv.transformPoint(p); G.L.masks[G.md.mi].pts[G.md.pi] = [round1(q.x), round1(q.y)]; G.moved = true; break; }
     case 'box': G.p1 = p; break;
     case 'brush': { const l = G.pts[G.pts.length - 1]; if (Math.hypot(p.x - l[0], p.y - l[1]) > 9 * px) G.pts.push([p.x, p.y]); break; }
     default: return;
@@ -283,7 +295,7 @@ function stageUp(e){
   if (!G) return;
   if (G.type === 'vpinch' || G.type === 'pinch'){ if (G.moved){ commit(); renderTimeline(); } if (ptrs.size === 0 || G.type === 'pinch') G = null; else G = null; return; }
   const g = G; G = null;
-  if (['move','rot','scale','pathKey','anchor'].includes(g.type) && g.moved){ commit(); renderTimeline(); refreshPanel(); }
+  if (['move','rot','scale','pathKey','anchor','maskPt'].includes(g.type) && g.moved){ commit(); renderTimeline(); refreshPanel(); }
   if (g.type === 'box') finishBox(g);
   if (g.type === 'brush'){ if (g.pts.length > 1) makePath(g.pts, false, {smooth: true, strokeW: 14, fillOn: false, stroke: '#ffffff'}, 'Brush'); else requestRender(); }
   if (g.type === 'textTap') createTextAt(g.p0);
@@ -297,9 +309,26 @@ $('#guideBtn').onclick = () => { P.guides = !P.guides; $('#guideBtn').classList.
 $('#penDone').onclick = () => finishPen(false);
 $('#penCancel').onclick = () => { pen.pts = []; $('#penInfo').textContent = 'Tap to add points'; requestRender(); };
 
+// With a text, photo, video or comp layer selected, shape and pen tools draw masks on it.
+function maskTarget(){ const L = selL(); return L && ['text','image','video','comp'].includes(L.type) && !L.locked && isActive(L, time) ? L : null; }
+function boxPts(kind, x, y, w, h){
+  if (kind !== 'ellipse') return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+  const out = []; for (let i = 0; i < 64; i++){ const a = -Math.PI / 2 + i / 64 * Math.PI * 2; out.push([x + w/2 + Math.cos(a) * w/2, y + h/2 + Math.sin(a) * h/2]); }
+  return out;
+}
+function addMask(L, pts, compSpace){
+  if (compSpace){
+    const M = worldMatrix(L, time); if (Math.abs(M.a * M.d - M.b * M.c) < 1e-9) return toast('Layer is scaled to 0');
+    const inv = M.inverse(); pts = pts.map(q => { const r = inv.transformPoint({x: q[0], y: q[1]}); return [round1(r.x), round1(r.y)]; });
+  }
+  L.masks = L.masks || []; L.masks.push({id: uid(), pts, mode: 'add'});
+  expanded.add(L.id); commit(); renderTimeline(); refreshPanel(); requestRender(); toast(`Mask ${L.masks.length} added to ${L.name}`);
+}
 function finishBox(g){
   let w = Math.abs(g.p1.x - g.p0.x), h = Math.abs(g.p1.y - g.p0.y), cx = (g.p0.x + g.p1.x) / 2, cy = (g.p0.y + g.p1.y) / 2;
   if (w < 20 * pxC() && h < 20 * pxC()){ w = h = 400; cx = g.p0.x; cy = g.p0.y; }
+  const MT = maskTarget();
+  if (MT){ addMask(MT, boxPts(g.kind, cx - w/2, cy - h/2, w, h), true); setTool('select'); return; }
   addLayer(makeLayer(g.kind, {props: {x: round1(cx), y: round1(cy)}, style: {w: Math.round(w), h: Math.round(h), fill: g.kind === 'ellipse' ? '#ff4d8d' : '#7c5cff'}}));
   setTool('select');
 }
@@ -317,6 +346,8 @@ function makePath(pts, closed, style, name){
 function finishPen(closed){
   const pts = pen.pts; pen.pts = []; $('#penInfo').textContent = 'Tap to add points';
   if (pts.length < 2){ requestRender(); return; }
+  const MT = maskTarget();
+  if (MT && closed && pts.length >= 3){ addMask(MT, pts, true); setTool('select'); return; }
   makePath(pts, closed, closed ? {fillOn: true, strokeW: 0, smooth: false} : {fillOn: false, strokeW: 10, smooth: false}, 'Pen shape');
   setTool('select');
 }
@@ -402,7 +433,7 @@ function renderTimeline(){
   tlInner.innerHTML = `<div class="ruler"><div class="corner">${P.layers.length} layers · ${P.fps}fps</div><div class="ticks" style="width:${W}px">${ticks}</div></div>${rows}<div id="playhead"></div>`;
   updateTimeUI(); renderKeybar();
 }
-let TD = null;
+let TD = null, tlTap = {id: null, t: 0};
 const xToT = cx => (cx - tlInner.getBoundingClientRect().left - nameW) / pps;
 tlInner.addEventListener('pointerdown', e => {
   const t = e.target, actEl = t.closest('[data-act]'), act = actEl && actEl.dataset.act;
@@ -430,7 +461,11 @@ tlInner.addEventListener('pointerdown', e => {
     TD = {type: act === 'bar' ? 'move' : act, L, x0: e.clientX, in0: L.in, out0: L.out, off0: L.offset || 0, moved: false};
     tlInner.setPointerCapture(e.pointerId); return;
   }
-  if (act === 'lname' && !k){ if (sel !== lid) selectLayer(lid); TD = {type:'reorder', L, y0: e.clientY, moved: false}; tlInner.setPointerCapture(e.pointerId); return; }
+  if (act === 'lname' && !k){
+    const now = performance.now();
+    if (L.type === 'comp' && tlTap.id === lid && now - tlTap.t < 350){ tlTap = {id: null, t: 0}; switchComp(L.style.compId); return; }
+    tlTap = {id: lid, t: now};
+    if (sel !== lid) selectLayer(lid); TD = {type:'reorder', L, y0: e.clientY, moved: false}; tlInner.setPointerCapture(e.pointerId); return; }
   if (t.closest('.lname') && k){ // tap a property name: select all its keys, choose it in the graph editor
     selK.clear(); (L.kf[k] || []).forEach(f => selK.add(f.id)); graphProp = k; GR = null; if (sel !== lid){ sel = lid; refreshPanel(); }
     renderTimeline(); requestRender(); return;
@@ -524,7 +559,11 @@ function editInline(el, L, k){
 }
 function toggleStopwatch(L, k){
   if (L.kf[k] && L.kf[k].length){ L.props[k] = val(L, k); L.kf[k].forEach(f => selK.delete(f.id)); delete L.kf[k]; }
-  else upsertKf(L, k, L.props[k]);
+  else {
+    upsertKf(L, k, L.props[k]);
+    const o = k === 'x' ? 'y' : k === 'y' ? 'x' : null;   // position is one property: key X and Y together
+    if (o && !(L.kf[o] && L.kf[o].length)) upsertKf(L, o, L.props[o]);
+  }
   commit(); renderTimeline(); refreshPanel(); requestRender();
 }
 
@@ -721,6 +760,82 @@ function setParent(L, pid){
   } else toast('Parented. Animated values are now relative to the parent.');
 }
 
+/* ===================== Compositions ===================== */
+function renderCompBar(){
+  const bar = $('#compBar'); bar.hidden = PROJ.comps.length < 2;
+  if (bar.hidden) return;
+  bar.innerHTML = PROJ.comps.map(C => `<button data-comp="${C.id}" class="${C === P ? 'on' : ''}">${C.id === PROJ.main ? '★ ' : '▤ '}${esc(C.name)}</button>`).join('');
+}
+$('#compBar').addEventListener('click', e => { const b = e.target.closest('[data-comp]'); if (b) switchComp(b.dataset.comp); });
+function switchComp(id){
+  const C = compById(id); if (!C || C === P) return;
+  pause(); P = C; sel = null; selK.clear(); time = clamp(time, 0, P.dur); GR = null;
+  view.z = 1; view.px = view.py = 0; renderAll(); syncMedia(false); save();
+  toast('Editing comp: ' + C.name);
+}
+// Does comp C contain comp id (at any depth)?
+function compUses(C, id, d = 0){
+  return d < 8 && C.layers.some(L => L.type === 'comp' && (L.style.compId === id || (compById(L.style.compId) && compUses(compById(L.style.compId), id, d + 1))));
+}
+const compUsers = id => PROJ.comps.filter(C => C.layers.some(L => L.type === 'comp' && L.style.compId === id));
+function newComp(o = {}){
+  return {...newProject(), name: 'Comp ' + (PROJ.comps.length + 1), w: P.w, h: P.h, dur: P.dur, fps: P.fps, bg: P.bg,
+    motionBlur: P.motionBlur, shutter: P.shutter, defEase: P.defEase, ...o};
+}
+function precomposeDialog(){
+  if (!P.layers.length) return toast('No layers to pre-compose');
+  const S = selL();
+  overlay(`<b>Pre-compose</b><div class="hint">Move these layers into a new comp. It takes their place as one layer you can animate, mask and reuse.</div>
+    <input type="text" id="pcName" value="${esc(S ? S.name + ' comp' : 'Pre-comp ' + PROJ.comps.length)}">
+    <div class="pclist">${P.layers.map(L => `<label><input type="checkbox" data-pcid="${L.id}"${L.id === sel ? ' checked' : ''}> <span>${ICON[L.type]}</span> ${esc(L.name)}</label>`).join('')}</div>
+    <div class="actions" style="justify-content:center"><button class="primary" id="doPc">Pre-compose</button><button id="closeOv">Cancel</button></div>`);
+  $('#closeOv').onclick = closeOverlay;
+  $('#doPc').onclick = () => {
+    const ids = new Set($$('#ovBox [data-pcid]').filter(c => c.checked).map(c => c.dataset.pcid));
+    if (!ids.size) return toast('Tick at least one layer');
+    closeOverlay(); precompose(ids, $('#pcName').value.trim() || 'Pre-comp');
+  };
+}
+function precompose(ids, name){
+  const moved = P.layers.filter(l => ids.has(l.id));
+  // links that would cross between the two comps are released, keeping each layer where it is now
+  for (const L of P.layers) if (L.parent && ids.has(L.id) !== ids.has(L.parent)) setParent(L, '');
+  P.layers.forEach((L, i) => { const above = P.layers[i - 1]; if (L.matte !== 'none' && above && ids.has(L.id) !== ids.has(above.id)) L.matte = 'none'; });
+  const C = newComp({name}); C.layers = moved;
+  const idx = P.layers.indexOf(moved[0]);
+  P.layers = P.layers.filter(l => !ids.has(l.id));
+  PROJ.comps.push(C);
+  const CL = makeLayer('comp', {name, in: 0, compId: C.id}); CL.out = P.dur;
+  P.layers.splice(idx, 0, CL); sel = CL.id;
+  commit(); renderAll(); toast(`${moved.length} layer${moved.length > 1 ? 's' : ''} moved into "${name}". Double-tap it to open.`);
+}
+function nestComp(id){
+  const C = compById(id); if (!C) return;
+  if (C === P || compUses(C, P.id)) return toast("A comp can't contain itself");
+  const L = makeLayer('comp', {name: C.name, compId: id}); L.out = Math.min(P.dur, L.in + C.dur);
+  addLayer(L);
+}
+function cloneComp(C){
+  const D = JSON.parse(JSON.stringify(C)); D.id = uid(); D.name = C.name + ' copy';
+  const map = {}; D.layers.forEach(L => { map[L.id] = uid(); L.id = map[L.id]; for (const k in L.kf) L.kf[k].forEach(f => f.id = uid()); });
+  D.layers.forEach(L => { if (L.parent) L.parent = map[L.parent] || null; });
+  return D;
+}
+function compAction(act, id){
+  const C = compById(id); if (!C) return;
+  if (act === 'open') return switchComp(id);
+  if (act === 'main'){ PROJ.main = id; commit(); renderCompBar(); refreshPanel(); return; }
+  if (act === 'dup'){ PROJ.comps.push(cloneComp(C)); commit(); renderCompBar(); refreshPanel(); return; }
+  if (act === 'del'){
+    if (PROJ.comps.length < 2) return toast('A project needs at least one comp');
+    const users = compUsers(id); if (users.length) return toast('Used in: ' + users.map(u => u.name).join(', ') + '. Delete those layers first.');
+    PROJ.comps = PROJ.comps.filter(c => c !== C);
+    if (PROJ.main === id) PROJ.main = PROJ.comps[0].id;
+    if (P === C){ P = compById(PROJ.main); sel = null; selK.clear(); }
+    commit(); renderAll(); return;
+  }
+}
+
 /* ===================== Presets ===================== */
 function base(L, k){ const a = L.kf[k]; return a && a.length ? a[a.length - 1].v : L.props[k]; }
 const fe = () => 1 / P.fps;
@@ -865,6 +980,7 @@ function addPanel(){
     ${b('text','T','Text')}${b('title','𝐓','Big Title')}${b('rect','▭','Rectangle')}${b('ellipse','◯','Ellipse')}
     ${b('pen','✒','Pen Shape')}${b('brush','〰','Brush')}${b('media','▣','Photo / Video')}${b('audio','♪','Music')}
     ${b('solid','▦','Background')}${b('null','⌖','Null Object')}${b('adjust','◐','Adjustment')}</div>
+  <h4>Compositions</h4><div class="grid">${b('precomp','▤','Pre-compose…')}${b('newcomp','＋','New comp')}${PROJ.comps.filter(C => C !== P && !compUses(C, P.id)).map(C => `<button data-nest="${C.id}"><span class="ic">▤</span>${esc(C.name)}</button>`).join('')}</div>
   <h4>Templates</h4><div class="grid">${b('tplIntro','✦','Reel Intro')}${b('tplLower','▭','Name Strip')}${b('tplCaption','💬','Caption')}${b('tplCircle','◎','Ring Reveal')}</div>
   <div class="hint">Tip: the tools on the left of the viewer draw directly on the canvas (V select, Q shape, G pen, B brush, T text).</div>`;
 }
@@ -927,6 +1043,19 @@ function layerPanel(L){
   if (L.type === 'image' || L.type === 'video') h += `<h4>Media</h4>` + fld('Fit', `<div class="seg"><button data-fit="fit">Fit</button><button data-fit="fill">Fill frame</button></div>`) + fld('Rounded', sRng('radius', st.radius || 0, 0, 800));
   if (L.type === 'video' || L.type === 'audio') h += fld('Volume', sRng('volume', st.volume ?? 100, 0, 100));
   if (L.type === 'null') h += `<div class="hint">Set other layers' Parent to this null to move, scale or rotate them together.</div>`;
+  if (L.type === 'comp'){ const C = compById(st.compId); h += `<h4>Comp</h4><div class="hint" style="padding:0 0 4px">${C ? `${esc(C.name)} · ${C.w}×${C.h} · ${C.dur}s · ${C.layers.length} layers` : 'Missing comp'}</div><div class="actions"><button class="primary" data-opencomp="${esc(st.compId)}">Open comp ↗</button></div>`; }
+  if (maskable(L)){
+    const M = L.masks || [];
+    h += `<h4>Masks</h4>` + (M.length ? M.map((m, j) => `<div class="upre"><span>Mask ${j + 1} · ${m.pts.length} pts</span><select data-mmode="${j}"><option value="add">Add</option><option value="sub"${m.mode === 'sub' ? ' selected' : ''}>Subtract</option></select><button data-mdel="${j}" title="Delete mask">✕</button></div>`).join('')
+      : `<div class="hint" style="padding:0 0 4px">With this layer selected, draw on it with the rectangle, ellipse or pen tool to cut a mask, or add one here.</div>`);
+    h += `<div class="actions"><button data-madd="rect">＋ Rectangle mask</button><button data-madd="ellipse">＋ Ellipse mask</button></div>`;
+    if (M.length) h += fld('Inverted', sChk('maskInv', L.maskInv, 'show outside the mask', 'data-lx')) + `<div class="hint">Drag the yellow points on the canvas to reshape. Feather, Expansion and Mask opacity can be animated in the Animate tab.</div>`;
+  }
+  if (L.type !== 'audio' && L.type !== 'adjust' && ((L.kf.x && L.kf.x.length > 1) || (L.kf.y && L.kf.y.length > 1))){
+    const curved = !L.linPath, ok = sameTimes(L.kf.x, L.kf.y);
+    h += fld('Motion path', `<div class="seg"><button data-mpath="curved" class="${curved ? 'on' : ''}">⤳ Curved</button><button data-mpath="straight" class="${curved ? '' : 'on'}">→ Straight</button></div>`);
+    if (curved && !ok) h += `<div class="hint">Curves need X and Y keyframes at the same times. Turn on the X stopwatch with Y, or drag the layer to add both.</div>`;
+  }
   h += `<h4>Timing</h4><div class="hint" style="padding:0 0 4px">In ${tc(L.in, P.fps)} → Out ${tc(L.out, P.fps)}</div>
     <div class="actions"><button data-la="trimIn">[ Trim in here</button><button data-la="trimOut">Trim out here ]</button><button data-la="toTime">⇤ Move to playhead</button><button data-la="split">✂ Split</button></div>
     <h4>Layer</h4><div class="actions"><button data-la="up">↑ Forward</button><button data-la="down">↓ Backward</button><button data-la="dup">⧉ Duplicate</button><button data-savepre>★ Save as preset</button><button data-la="delete" style="color:var(--danger)">🗑 Delete</button></div>`;
@@ -949,7 +1078,9 @@ function presetPanel(L){
 }
 const ASPECTS = [['9:16 Reel', 1080, 1920], ['4:5 Post', 1080, 1350], ['1:1 Square', 1080, 1080], ['16:9 YouTube', 1920, 1080]];
 function projectPanel(){
-  return fld('Comp name', `<input type="text" data-proj="name" value="${esc(P.name)}" style="width:100%">`) +
+  const list = PROJ.comps.map(C => `<div class="upre${C === P ? ' cur' : ''}"><span>${C.id === PROJ.main ? '★' : '▤'} ${esc(C.name)} <small>${C.w}×${C.h} · ${C.dur}s</small></span>${C === P ? '<b class="tag">editing</b>' : `<button data-cact="open" data-cid="${C.id}">Open</button>`}<button data-cact="dup" data-cid="${C.id}" title="Duplicate">⧉</button>${C.id === PROJ.main ? '' : `<button data-cact="main" data-cid="${C.id}" title="Make main comp">★</button>`}${PROJ.comps.length > 1 ? `<button data-cact="del" data-cid="${C.id}" title="Delete">✕</button>` : ''}</div>`).join('');
+  return `<h4>Comps in this project</h4>${list}<div class="actions"><button data-add="newcomp">＋ New comp</button><button data-add="precomp">▤ Pre-compose…</button></div>` +
+    fld('Comp name', `<input type="text" data-proj="name" value="${esc(P.name)}" style="width:100%">`) +
     `<h4>Format</h4><div class="seg">${ASPECTS.map(([n, w, h]) => `<button data-aspect="${w}x${h}" class="${P.w === w && P.h === h ? 'on' : ''}">${n}</button>`).join('')}</div>` +
     fld('Duration (s)', `<input type="number" data-proj="dur" min="1" max="300" step="0.5" value="${P.dur}" style="width:90px">`) +
     fld('Frame rate', `<div class="seg">${[24, 25, 30, 60].map(f => `<button data-fps="${f}" class="${P.fps === f ? 'on' : ''}">${f}</button>`).join('')}</div>`) +
@@ -958,7 +1089,8 @@ function projectPanel(){
     fld('Shutter angle', `<input type="range" data-proj="shutter" min="45" max="360" step="15" value="${P.shutter}"> <span class="hint">${P.shutter}°</span>`) +
     fld('New keyframes', `<div class="seg"><button data-defease="easyEase" class="${P.defEase === 'easyEase' ? 'on' : ''}">Easy Ease</button><button data-defease="linear" class="${P.defEase === 'linear' ? 'on' : ''}">Linear</button></div>`) +
     `<h4>Output</h4><div class="actions"><button class="primary" data-pa="export">⬇ Export video</button><button data-pa="png">Save frame (PNG)</button></div>
-     <h4>Project</h4><div class="actions"><button data-pa="new" style="color:var(--danger)">New empty comp</button><button data-pa="demo">Load demo</button></div>
+     <div class="hint">Export renders the comp you are editing (${esc(P.name)}).</div>
+     <h4>Project</h4><div class="actions"><button data-pa="new" style="color:var(--danger)">New empty project</button><button data-pa="demo">Load demo</button></div>
      <h4>Shortcuts (keyboard)</h4><div class="hint">Space play · V/H/Y/Q/G/B/T tools · F9 easy ease · J/K previous/next keyframe · U animated props · Ctrl+D duplicate · Ctrl+Shift+D split · Alt+[ / Alt+] trim · Ctrl+C/V keys · Delete · ←/→ frame step</div>
      <div class="hint">Your work saves automatically on this device.</div>`;
 }
@@ -968,6 +1100,12 @@ panel.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const L = selL(), d = b.dataset;
   if (d.add) return addFromPanel(d.add);
+  if (d.nest) return nestComp(d.nest);
+  if (d.cact) return compAction(d.cact, d.cid);
+  if (d.opencomp) return switchComp(d.opencomp);
+  if (d.madd){ const b2 = bounds(L), w = b2.w * .7, h2 = b2.h * .7; return addMask(L, boxPts(d.madd, b2.x + b2.w * .15, b2.y + b2.h * .15, w, h2).map(q => q.map(round1))); }
+  if (d.mdel !== undefined){ L.masks.splice(+d.mdel, 1); commit(); renderTimeline(); refreshPanel(); requestRender(); return; }
+  if (d.mpath){ L.linPath = d.mpath === 'straight'; commit(); refreshPanel(); requestRender(); return; }
   if (d.la) return layerAction(d.la);
   if (d.preset){ PRESETS[+d.preset].f(L); commit(); renderTimeline(); requestRender(); refreshPanel(); toast(PRESETS[+d.preset].n + ' added'); if (!playing){ seek(Math.max(0, PRESETS[+d.preset].g === 'Out' ? L.out - 1.2 : L.in)); play(); } return; }
   if (d.curve){
@@ -991,8 +1129,8 @@ panel.addEventListener('click', e => {
   if (d.defease){ P.defEase = d.defease; commit(); refreshPanel(); return; }
   if (d.pa === 'export') return exportVideo();
   if (d.pa === 'png') return savePNG();
-  if (d.pa === 'new'){ if (!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Tap again to clear everything'; setTimeout(() => { b.textContent = 'New empty comp'; delete b.dataset.armed; }, 3000); return; } P = newProject(); sel = null; time = 0; selK.clear(); commit(); layoutView(); renderAll(); return; }
-  if (d.pa === 'demo'){ P = demoProject(); sel = null; time = 2; selK.clear(); commit(); layoutView(); renderAll(); return; }
+  if (d.pa === 'new'){ if (!b.dataset.armed){ b.dataset.armed = 1; b.textContent = 'Tap again to clear everything'; setTimeout(() => { b.textContent = 'New empty project'; delete b.dataset.armed; }, 3000); return; } setProj(newProj(newProject())); sel = null; time = 0; selK.clear(); commit(); layoutView(); renderAll(); return; }
+  if (d.pa === 'demo'){ setProj(newProj(demoProject())); sel = null; time = 2; selK.clear(); commit(); layoutView(); renderAll(); return; }
   if (d.exins){ const row = b.closest('.prop'), ta = row.querySelector('textarea'); ta.value = d.exins; L.expr[row.dataset.k] = d.exins; commit(); renderTimeline(); requestRender(); refreshPanel(); return; }
   const row = b.closest('.prop'), act = d.act;
   if (act === 'clearAnim'){ for (const k in L.kf){ L.props[k] = val(L, k); } L.kf = {}; L.expr = {}; selK.clear(); commit(); renderTimeline(); refreshPanel(); requestRender(); return; }
@@ -1022,13 +1160,15 @@ panel.addEventListener('input', e => {
   if (t.dataset.an && L && t.type === 'range'){ L.style.anim[t.dataset.an] = parseFloat(t.value); requestRender(); return; }
   if (t.dataset.fxc && L){ L.fxc[t.dataset.fxc] = t.value; requestRender(); return; }
   if (t.hasAttribute('data-name') && L){ L.name = t.value; return; }
-  if (t.dataset.proj === 'name'){ P.name = t.value; $('#compName').textContent = P.name; return; }
+  if (t.dataset.proj === 'name'){ P.name = t.value; $('#compName').textContent = P.name; renderCompBar(); return; }
   if (t.dataset.proj === 'bg'){ P.bg = t.value; requestRender(); return; }
   if (t.dataset.proj === 'shutter'){ P.shutter = +t.value; t.nextElementSibling.textContent = P.shutter + '°'; requestRender(); return; }
 });
 panel.addEventListener('change', e => {
   const t = e.target, L = selL();
   if (t.type === 'checkbox' && t.dataset.st && L){ L.style[t.dataset.st] = t.checked; refreshPanel(); }
+  if (t.dataset.lx === 'maskInv' && L) L.maskInv = t.checked;
+  if (t.dataset.mmode !== undefined && L){ L.masks[+t.dataset.mmode].mode = t.value; renderTimeline(); }
   if (t.type === 'checkbox' && t.dataset.an && L){ L.style.anim.on = t.checked; if (t.checked && !(L.kf.tAnim && L.kf.tAnim.length)) L.props.tAnim = 100; refreshPanel(); }
   if (t.dataset.an === 'order' && L) L.style.anim.order = t.value;
   if (t.dataset.st === 'font' || t.dataset.st === 'weight') { if (L) L.style[t.dataset.st] = t.value; }
@@ -1058,6 +1198,8 @@ function addFromPanel(what){
   if (what === 'audio') return $('#audioIn').click();
   if (what === 'pen'){ setTool('pen'); return; }
   if (what === 'brush'){ setTool('brush'); return; }
+  if (what === 'precomp') return precomposeDialog();
+  if (what === 'newcomp'){ const C = newComp(); PROJ.comps.push(C); commit(); switchComp(C.id); return; }
   if (what === 'text') return addLayer(T());
   if (what === 'title') return addLayer(T({name:'Title', style:{text:'BIG TITLE', font:FONTS[1], size:170, weight:900}}));
   if (what === 'rect') return addLayer(makeLayer('rect'));
@@ -1138,37 +1280,47 @@ async function pickCodec(w, h){
   }
   return null;
 }
+// Every audible clip, nested comps included: when it plays in this comp's time.
+function collectAudio(C, off, lo, hi, out = [], depth = 0){
+  for (const L of C.layers){
+    if (L.hidden) continue;
+    const a = Math.max(lo, off + L.in), b = Math.min(hi, off + L.out); if (b <= a) continue;
+    if ((L.type === 'audio' || L.type === 'video') && media[L.style.mediaId] && media[L.style.mediaId].blob) out.push({L, when: a, off: a - (off + start(L)), dur: b - a});
+    else if (L.type === 'comp' && depth < 4){ const S = compById(L.style.compId); if (S && S !== C) collectAudio(S, off + start(L), a, b, out, depth + 1); }
+  }
+  return out;
+}
 async function mixAudio(){
-  const ls = P.layers.filter(l => (l.type === 'audio' || l.type === 'video') && !l.hidden && media[l.style.mediaId] && media[l.style.mediaId].blob);
-  if (!ls.length) return null;
-  const SR = 48000, oac = new OfflineAudioContext(2, Math.ceil(P.dur * SR), SR);
+  const clips = collectAudio(P, 0, 0, P.dur);
+  if (!clips.length) return null;
+  const SR = 48000, oac = new OfflineAudioContext(2, Math.ceil(P.dur * SR), SR), bufs = {};
   let any = false;
-  for (const L of ls){
+  for (const {L, when, off, dur} of clips){
     try {
-      const buf = await oac.decodeAudioData(await media[L.style.mediaId].blob.arrayBuffer());
+      const id = L.style.mediaId;
+      const buf = bufs[id] || (bufs[id] = await oac.decodeAudioData(await media[id].blob.arrayBuffer()));
       const src = oac.createBufferSource(), g = oac.createGain(); src.buffer = buf; g.gain.value = clamp((L.style.volume ?? 100) / 100, 0, 1);
       src.connect(g); g.connect(oac.destination);
-      const when = Math.max(0, L.in), off = when - start(L), dur = Math.min(L.out, P.dur) - when;
-      if (dur > 0 && off < buf.duration){ src.start(when, off, dur); any = true; }
+      if (dur > 0 && off < buf.duration){ src.start(when, Math.max(0, off), dur); any = true; }
     } catch(e){ /* clip without audio */ }
   }
   return any ? await oac.startRendering() : null;
 }
 async function seekVideos(){
   const waits = [];
-  for (const L of P.layers){
-    if (L.type !== 'video' || !isActive(L, time)) continue;
-    const el = elFor(L); if (!el) continue; el.pause();
-    const t = Math.max(0, time - start(L));
-    if (el.readyState >= 2 && Math.abs(el.currentTime - t) < .001) continue;
+  walkMedia(P, time, true, (L, lt, active) => {
+    if (L.type !== 'video' || !active) return;
+    const el = elFor(L); if (!el) return; el.pause();
+    const t = Math.max(0, lt - start(L));
+    if (el.readyState >= 2 && Math.abs(el.currentTime - t) < .001) return;
     waits.push(new Promise(r => { const done = () => { el.removeEventListener('seeked', done); r(); }; el.addEventListener('seeked', done); setTimeout(done, 1500); el.currentTime = t; }));
-  }
+  });
   await Promise.all(waits);
 }
 async function exportWebCodecs(){
   const W = P.w - P.w % 2, H = P.h - P.h % 2, codec = await pickCodec(W, H);
   if (!codec) return null;
-  const hasAudioLayers = P.layers.some(l => (l.type === 'audio' || l.type === 'video') && !l.hidden);
+  const hasAudioLayers = collectAudio(P, 0, 0, P.dur).length > 0;
   let audio = null;
   if (hasAudioLayers){
     if (!window.AudioEncoder) return null;
@@ -1234,7 +1386,7 @@ async function exportRealtime(){
   ensureAudio();
   exporting = true; Q = 1; ensureCanvasSize();
   const mime = pickMime(), stream = cv.captureStream(P.fps);
-  if (audioDest && P.layers.some(l => l.type === 'video' || l.type === 'audio')) audioDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+  if (audioDest && collectAudio(P, 0, 0, P.dur).length) audioDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
   let rec;
   try { rec = new MediaRecorder(stream, mime ? {mimeType: mime, videoBitsPerSecond: 16e6} : {videoBitsPerSecond: 16e6}); }
   catch(e){ exporting = false; draw(); return toast('Could not start the recorder: ' + e.message); }
@@ -1317,18 +1469,19 @@ function demoProject(){
   kfs(orb, 'opacity', [[0, 0, 'easeOut'], [1, 40]]);
   const p = P; P = keep; return p;
 }
-function renderAll(){ layoutView(); renderTimeline(); refreshPanel(); requestRender(); $('#guideBtn').classList.toggle('on', !!P.guides); }
+function renderAll(){ renderCompBar(); layoutView(); renderTimeline(); refreshPanel(); requestRender(); $('#guideBtn').classList.toggle('on', !!P.guides); }
 async function boot(){
   let saved = null; try { saved = await idb.get('kv', 'project'); } catch(e){}
   try { const up = await idb.get('kv', 'userPresets'); if (up) userPresets = JSON.parse(up); } catch(e){}
-  P = newProject();
+  setProj(newProj(newProject()));
   if (saved){
     try {
-      P = migrate(JSON.parse(saved));
-      const ids = [...new Set(P.layers.map(l => l.style.mediaId).filter(Boolean))];
+      const o = JSON.parse(saved), a = o.active; delete o.active;
+      setProj(loadProject(o), a);
+      const ids = [...new Set(PROJ.comps.flatMap(C => C.layers.map(l => l.style.mediaId)).filter(Boolean))];
       for (const id of ids){ const r = await idb.get('media', id); if (r) await loadMediaMeta(id, r.blob, r.kind, r.name); }
-    } catch(e){ console.error(e); P = newProject(); }
-  } else { P = demoProject(); time = 2; }
+    } catch(e){ console.error(e); setProj(newProj(newProject())); }
+  } else { setProj(newProj(demoProject())); time = 2; }
   lastSnap = snap(); updateUndo(); setTool('select');
   renderAll();
   downloadsNS();

@@ -165,3 +165,16 @@ select,.field input[type=text],.field input[type=number],textarea{background:var
   :root{--nameW:200px;--tlH:30vh}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* comps */
+#compBar{display:flex;gap:4px;padding:4px 6px;background:#12141b;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;flex:none}
+#compBar[hidden]{display:none}
+#compBar::-webkit-scrollbar{display:none}
+#compBar button{flex:none;padding:4px 10px;font-size:12px;border-radius:14px;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+.pclist{max-height:40vh;overflow:auto;text-align:left;border:1px solid var(--line);border-radius:10px;padding:4px;margin:4px 0}
+.pclist label{display:flex;gap:8px;align-items:center;padding:7px 6px;border-bottom:1px solid #1f232c;font-size:13px}
+.pclist label:last-child{border-bottom:0}
+.upre.cur{background:#7c5cff1f;border-radius:8px;padding-left:6px}
+.upre small{color:var(--dim);font-size:11px;margin-left:4px}
+.upre .tag{font-size:11px;color:var(--accent2);font-weight:600;padding:0 4px}
+.upre select{padding:4px;font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:7px}

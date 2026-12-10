@@ -41,15 +41,25 @@ function elFor(L){
   const el = document.createElement(m.kind === 'video' ? 'video' : 'audio');
   el.src = m.url; el.playsInline = true; el.setAttribute('playsinline', ''); el.preload = 'auto';
   el.addEventListener('seeked', () => { if (!playing) requestRender(); });
-  el.addEventListener('loadeddata', () => { if (!playing){ el.currentTime = clamp(time - start(L), 0, m.dur || 0); requestRender(); } });
+  el.addEventListener('loadeddata', () => { if (!playing){ syncMedia(false); requestRender(); } });
   els[L.id] = el; connectAudio(el); return el;
 }
 let playing = false;
+// Visit every video/audio layer, including those inside nested comps, with the
+// layer's own comp time and whether it is audible/visible right now.
+function walkMedia(C, t, ok, cb, depth = 0){
+  for (const L of C.layers){
+    const act = ok && !L.hidden && t >= L.in && t < L.out;
+    if (L.type === 'video' || L.type === 'audio') cb(L, t, act);
+    else if (L.type === 'comp' && depth < 4){ const S = compById(L.style.compId); if (S && S !== C) walkMedia(S, t - start(L), act, cb, depth + 1); }
+  }
+}
 function syncMedia(play){
-  for (const L of P.layers){
-    if (L.type !== 'video' && L.type !== 'audio') continue;
-    const el = elFor(L); if (!el) continue;
-    const active = time >= L.in && time < L.out && !L.hidden, mt = time - start(L);
+  const seen = new Set();
+  walkMedia(P, time, true, (L, t, active) => {
+    if (seen.has(L.id) && !active) return; seen.add(L.id);
+    const el = elFor(L); if (!el) return;
+    const mt = t - start(L);
     const vol = clamp((L.style.volume ?? 100) / 100, 0, 1);
     if (el._gain) el._gain.gain.value = vol; else el.volume = vol;
     if (play && active){
@@ -59,7 +69,9 @@ function syncMedia(play){
       if (!el.paused) el.pause();
       if (!play && active && Math.abs(el.currentTime - mt) > .03) el.currentTime = Math.max(0, mt);
     }
-  }
+  });
+  // media of comps that are no longer reachable from here
+  for (const id in els) if (!seen.has(id) && !els[id].paused) els[id].pause();
 }
 
 /* ---------------- Text layout ---------------- */
@@ -139,6 +151,7 @@ function bounds(L){
   }
   if (L.type === 'null') return {x: -60, y: -60, w: 120, h: 120};
   if (L.type === 'adjust') return {x: -P.w/2, y: -P.h/2, w: P.w, h: P.h};
+  if (L.type === 'comp'){ const C = compById(st.compId); const w = C ? C.w : 600, h = C ? C.h : 600; return {x: -w/2, y: -h/2, w, h}; }
   const m = media[st.mediaId]; const w = m ? m.w : 600, h = m ? m.h : 600;
   return {x: -w/2, y: -h/2, w, h};
 }
@@ -211,6 +224,17 @@ function drawContent(c, L, t){
     }
     return;
   }
+  if (L.type === 'comp'){
+    const C = compById(st.compId), b = bounds(L);
+    if (!C || compDepth >= 4 || C === P){ c.fillStyle = '#331'; c.fillRect(b.x, b.y, b.w, b.h); return; }
+    const off = takeOff(Math.max(1, Math.round(C.w * Q)), Math.max(1, Math.round(C.h * Q)));
+    const keep = P; compDepth++; P = C;
+    try { renderComp(off.getContext('2d'), t - start(L), Math.min(curMB, 3), true); }
+    finally { P = keep; compDepth--; }
+    if (st.radius > 0){ rrect(c, b.x, b.y, b.w, b.h, st.radius); c.clip(); }
+    c.drawImage(off, b.x, b.y, b.w, b.h); giveOff(off);
+    return;
+  }
   if (L.type === 'image' || L.type === 'video'){
     const m = media[st.mediaId], b = bounds(L);
     let src = null;
@@ -248,10 +272,44 @@ function drawLayer(c, L, t, alphaMul = 1, comp = null){
   c.restore();
 }
 
-/* offscreen pool */
-const offPool = [];
-function takeOff(){ const o = offPool.pop() || document.createElement('canvas'); if (o.width !== cv.width || o.height !== cv.height){ o.width = cv.width; o.height = cv.height; } const c = o.getContext('2d'); c.setTransform(1,0,0,1,0,0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.filter = 'none'; c.clearRect(0, 0, o.width, o.height); return o; }
-const giveOff = o => offPool.push(o);
+/* offscreen pool, one list per size. TW/TH = size of the comp being rendered. */
+const offPool = new Map();
+let TW = 1, TH = 1, curMB = 1, compDepth = 0;
+function takeOff(w = TW, h = TH){
+  const key = w + 'x' + h, list = offPool.get(key);
+  let o = list && list.pop();
+  if (!o){ o = document.createElement('canvas'); o.width = w; o.height = h; }
+  const c = o.getContext('2d'); c.setTransform(1,0,0,1,0,0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.filter = 'none'; c.shadowColor = 'transparent'; c.clearRect(0, 0, o.width, o.height); return o;
+}
+function giveOff(o){
+  const key = o.width + 'x' + o.height; let list = offPool.get(key);
+  if (!list){ if (offPool.size > 6) offPool.clear(); offPool.set(key, list = []); }
+  if (list.length < 6) list.push(o);
+}
+
+/* Masks: closed shapes in the layer's own coordinates. Add / subtract, with
+   feather (blur), expansion (grow or shrink the edge) and opacity. */
+function maskPath(c, m){ polyPath(c, m.pts, true); }
+function applyMasks(oc, L, t){
+  const M = new DOMMatrix([Q, 0, 0, Q, 0, 0]).multiply(worldMatrix(L, t));
+  const fe = Math.max(0, val(L, 'maskFeather', t)), ex = val(L, 'maskExpand', t), op = clamp(val(L, 'maskOpacity', t) / 100, 0, 1);
+  const sc = Math.sqrt(Math.abs(M.a * M.d - M.b * M.c)) || 1;
+  const mk = takeOff(), mc = mk.getContext('2d'), tmp = takeOff(), tc2 = tmp.getContext('2d');
+  L.masks.forEach((m, i) => {
+    if (!m.pts || m.pts.length < 3) return;
+    if (i === 0 && m.mode === 'sub'){ mc.fillStyle = '#fff'; mc.fillRect(0, 0, mk.width, mk.height); }
+    tc2.setTransform(1,0,0,1,0,0); tc2.globalCompositeOperation = 'source-over'; tc2.clearRect(0, 0, tmp.width, tmp.height);
+    tc2.setTransform(M); tc2.fillStyle = '#fff'; tc2.strokeStyle = '#fff'; tc2.lineJoin = 'round';
+    maskPath(tc2, m); tc2.fill();
+    if (ex){ tc2.lineWidth = Math.abs(ex) * 2; if (ex < 0) tc2.globalCompositeOperation = 'destination-out'; tc2.stroke(); }
+    mc.save(); mc.globalCompositeOperation = m.mode === 'sub' ? 'destination-out' : 'source-over';
+    if (fe > 0) mc.filter = `blur(${(fe * sc / 2).toFixed(2)}px)`;
+    mc.drawImage(tmp, 0, 0); mc.restore();
+  });
+  oc.save(); oc.setTransform(1,0,0,1,0,0); oc.globalAlpha = op; oc.globalCompositeOperation = L.maskInv ? 'destination-out' : 'destination-in';
+  oc.drawImage(mk, 0, 0); oc.restore();
+  giveOff(mk); giveOff(tmp);
+}
 
 function isActive(L, t){ return !L.hidden && t >= L.in && t < L.out; }
 function moving(L, t, dt){
@@ -262,13 +320,14 @@ function renderLayer(c, L, t, i, mbSamples){
   const matteL = L.matte && L.matte !== 'none' ? P.layers[i - 1] : null;
   const shutter = (P.shutter || 180) / 360 / P.fps;
   const mb = mbSamples > 1 && P.motionBlur && L.mb && moving(L, t, shutter);
-  const fill = (L.fx || []).includes('fill');
-  if (!matteL && !mb && !fill){ drawLayer(c, L, t); return; }
+  const fill = (L.fx || []).includes('fill'), masked = canMask(L);
+  if (!matteL && !mb && !fill && !masked){ drawLayer(c, L, t); return; }
   if (matteL && !isActive(matteL, t) && L.matte === 'alpha') return;
   const off = takeOff(), oc = off.getContext('2d');
   if (mb){ for (let s = 0; s < mbSamples; s++) drawLayer(oc, L, t - shutter * s / (mbSamples - 1), 1 / mbSamples, 'lighter'); }
   else drawLayer(oc, L, t, 1, 'source-over');
   if (fill){ oc.save(); oc.globalCompositeOperation = 'source-atop'; oc.globalAlpha = val(L,'fillAmt',t) / 100; oc.fillStyle = L.fxc.fillColor; oc.fillRect(0, 0, off.width, off.height); oc.restore(); }
+  if (masked) applyMasks(oc, L, t);
   if (matteL && isActive(matteL, t)){
     const mo = takeOff(); drawLayer(mo.getContext('2d'), matteL, t, 1, 'source-over');
     oc.globalCompositeOperation = L.matte === 'alphaInv' ? 'destination-out' : 'destination-in'; oc.drawImage(mo, 0, 0); oc.globalCompositeOperation = 'source-over';
@@ -280,18 +339,25 @@ function renderLayer(c, L, t, i, mbSamples){
 function renderAdjust(c, L, t){
   const fs = filterStr(L, t); const o = clamp(val(L, 'opacity', t) / 100, 0, 1);
   if (o <= 0) return;
-  const off = takeOff(); off.getContext('2d').drawImage(cv === c.canvas ? cv : c.canvas, 0, 0);
+  const off = takeOff(); off.getContext('2d').drawImage(c.canvas, 0, 0);
   c.save(); c.setTransform(1,0,0,1,0,0); c.globalAlpha = o; c.globalCompositeOperation = L.blend || 'source-over'; c.filter = fs;
   const fx = L.fx || [];
   if (fx.includes('glow')){ c.shadowColor = hexA(L.fxc.glowColor, val(L,'glowI',t) / 100); c.shadowBlur = val(L,'glowR',t) * Q; }
   c.drawImage(off, 0, 0); c.restore();
-  if (fx.includes('fill')){ c.save(); c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation = 'color'; c.globalAlpha = o * val(L,'fillAmt',t) / 100; c.fillStyle = L.fxc.fillColor; c.fillRect(0, 0, cv.width, cv.height); c.restore(); }
+  if (fx.includes('fill')){ c.save(); c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation = 'color'; c.globalAlpha = o * val(L,'fillAmt',t) / 100; c.fillStyle = L.fxc.fillColor; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); }
   giveOff(off);
 }
-// Render the full comp at time t into context c (the main canvas by default).
-function renderComp(c, t, mbSamples){
+// Render comp P at time t into context c. Nested comps render transparent.
+function renderComp(c, t, mbSamples, nested = false){
+  const kTW = TW, kTH = TH, kMB = curMB;
+  TW = c.canvas.width; TH = c.canvas.height; curMB = mbSamples;
+  try { renderLayers(c, t, mbSamples, nested); }
+  finally { TW = kTW; TH = kTH; curMB = kMB; }
+}
+function renderLayers(c, t, mbSamples, nested){
   c.setTransform(1,0,0,1,0,0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.filter = 'none';
-  c.fillStyle = P.bg; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+  if (nested) c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+  else { c.fillStyle = P.bg; c.fillRect(0, 0, c.canvas.width, c.canvas.height); }
   const matteSrc = new Set(); P.layers.forEach((L, i) => { if (L.matte && L.matte !== 'none' && P.layers[i-1]) matteSrc.add(P.layers[i-1].id); });
   const solo = P.layers.some(L => L.solo);
   for (let i = P.layers.length - 1; i >= 0; i--){

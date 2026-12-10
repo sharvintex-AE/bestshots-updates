@@ -43,10 +43,13 @@ const PROPS = {
   shSoft:    {label:'Softness',    grp:'fx:shadow', step:1, min:0, r:[0, 150]},
   shOp:      {label:'Opacity',     grp:'fx:shadow', step:1, u:'%', min:0, max:100},
   fillAmt:   {label:'Amount',      grp:'fx:fill', step:1, u:'%', min:0, max:100},
+  maskFeather:{label:'Feather',    grp:'Mask', step:1, min:0, r:[0, 200]},
+  maskExpand:{label:'Expansion',   grp:'Mask', step:1, r:[-300, 300]},
+  maskOpacity:{label:'Mask opacity', grp:'Mask', step:1, u:'%', min:0, max:100},
 };
 const DEF = {ax:0, ay:0, x:0, y:0, scale:100, rotation:0, opacity:100, tracking:0, reveal:100, tAnim:100,
   trimStart:0, trimEnd:100, blur:10, bright:100, contrast:100, sat:100, hue:0, gray:100,
-  glowR:40, glowI:80, shDist:20, shDir:135, shSoft:25, shOp:60, fillAmt:100};
+  glowR:40, glowI:80, shDist:20, shDir:135, shSoft:25, shOp:60, fillAmt:100, maskFeather:0, maskExpand:0, maskOpacity:100};
 const FX = {
   blur:   {name:'Gaussian Blur'},
   color:  {name:'Color Correction'},
@@ -56,12 +59,14 @@ const FX = {
   fill:   {name:'Fill / Tint', color:'fillColor'},
 };
 const LABELS = ['#e2574c','#e8c547','#58c4dd','#e88ac0','#a48bff','#f0a46a','#7fd4a6','#5b8def','#9a9a9a'];
-const TYPE_LABEL = {text:4, rect:2, ellipse:2, path:6, image:5, video:6, audio:3, null:0, adjust:8};
-const ICON = {text:'T', rect:'▭', ellipse:'◯', path:'✒', image:'▣', video:'▶', audio:'♪', null:'⌖', adjust:'◐'};
-const TYPE_NAME = {text:'Text', rect:'Rectangle', ellipse:'Ellipse', path:'Shape', image:'Image', video:'Video', audio:'Audio', null:'Null', adjust:'Adjustment'};
+const TYPE_LABEL = {text:4, rect:2, ellipse:2, path:6, image:5, video:6, audio:3, null:0, adjust:8, comp:7};
+const ICON = {text:'T', rect:'▭', ellipse:'◯', path:'✒', image:'▣', video:'▶', audio:'♪', null:'⌖', adjust:'◐', comp:'▤'};
+const TYPE_NAME = {text:'Text', rect:'Rectangle', ellipse:'Ellipse', path:'Shape', image:'Image', video:'Video', audio:'Audio', null:'Null', adjust:'Adjustment', comp:'Comp'};
 const FONTS = ['system-ui, sans-serif','Impact, sans-serif','"Arial Black", Arial, sans-serif','Georgia, serif','"Times New Roman", serif','"Trebuchet MS", sans-serif','Verdana, sans-serif','"Courier New", monospace','"Brush Script MT", cursive'];
 const BLENDS = {'source-over':'Normal','screen':'Screen','lighter':'Add','multiply':'Multiply','overlay':'Overlay','soft-light':'Soft Light','hard-light':'Hard Light','color-dodge':'Color Dodge','difference':'Difference','luminosity':'Luminosity'};
 
+const maskable = L => !['audio','null','adjust'].includes(L.type);
+const canMask = L => maskable(L) && !!(L.masks && L.masks.length);
 function applies(L, k){
   const d = PROPS[k];
   if (L.type === 'audio') return false;
@@ -70,6 +75,7 @@ function applies(L, k){
   if (d.only && !d.only.includes(L.type)) return false;
   if (d.grp.startsWith('fx:') && !(L.fx || []).includes(d.grp.slice(3))) return false;
   if (d.need === 'anim' && !(L.style.anim && L.style.anim.on)) return false;
+  if (d.grp === 'Mask' && !canMask(L)) return false;
   return true;
 }
 
@@ -112,9 +118,11 @@ function bez(x1, y1, x2, y2, x){
 }
 
 /* ---------------- Keyframes ---------------- */
-let P = null;              // current project
+let P = null;              // comp being edited (or rendered, while a nested comp draws)
+let PROJ = null;           // {v:3, comps:[...], main}: every comp in the project
 let time = 0;              // playhead (seconds)
 const L_ = id => P.layers.find(l => l.id === id);
+const compById = id => PROJ && PROJ.comps.find(c => c.id === id);
 const start = L => L.in - (L.offset || 0);
 const frameEps = () => .5 / P.fps;
 const snapT = t => Math.round(t * P.fps) / P.fps;
@@ -133,11 +141,49 @@ function rawVal(L, k, t){
   const a = L.kf[k];
   if (!a || !a.length) return L.props[k];
   const lt = t - start(L), n = a.length;
+  if ((k === 'x' || k === 'y') && n > 2 && !L.linPath && sameTimes(L.kf.x, L.kf.y)) return spatial(L, lt)[k === 'x' ? 0 : 1];
   if (lt <= a[0].t) return a[0].v;
   if (lt >= a[n-1].t) return a[n-1].v;
   let lo = 0, hi = n - 1;
   while (hi - lo > 1){ const m = (lo + hi) >> 1; if (a[m].t <= lt) lo = m; else hi = m; }
   return segVal(a[lo], a[hi], lt);
+}
+/* Curved motion paths: when X and Y have keys at the same times, position moves
+   along an auto-bezier curve through the keys. Timing comes from the X track's
+   easing; the curve is walked by arc length so speed follows the easing. */
+function sameTimes(a, b){
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (Math.abs(a[i].t - b[i].t) > 1e-4) return false;
+  return true;
+}
+function bezPt(p0, c1, c2, p1, s){ const u = 1 - s; return [0, 1].map(d => u*u*u*p0[d] + 3*u*u*s*c1[d] + 3*u*s*s*c2[d] + s*s*s*p1[d]); }
+function spatialSeg(L, i){
+  const ax = L.kf.x, ay = L.kf.y, n = ax.length, pt = j => [ax[clamp(j, 0, n - 1)].v, ay[clamp(j, 0, n - 1)].v];
+  const p0 = pt(i - 1), p1 = pt(i), p2 = pt(i + 1), p3 = pt(i + 2);
+  const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+  const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+  const N = 24, cum = [0]; let prev = p1;
+  for (let j = 1; j <= N; j++){ const q = bezPt(p1, c1, c2, p2, j / N); cum.push(cum[j-1] + Math.hypot(q[0] - prev[0], q[1] - prev[1])); prev = q; }
+  return {p1, c1, c2, p2, cum, N};
+}
+function spatial(L, lt){
+  const ax = L.kf.x, n = ax.length;
+  if (lt <= ax[0].t) return [ax[0].v, L.kf.y[0].v];
+  if (lt >= ax[n-1].t) return [ax[n-1].v, L.kf.y[n-1].v];
+  let lo = 0, hi = n - 1;
+  while (hi - lo > 1){ const m = (lo + hi) >> 1; if (ax[m].t <= lt) lo = m; else hi = m; }
+  const A = ax[lo], B = ax[hi];
+  if (A.hold) return [A.v, L.kf.y[lo].v];
+  const p = clamp((lt - A.t) / ((B.t - A.t) || 1e-9), 0, 1);
+  const e = A.fn && EASEFN[A.fn] ? EASEFN[A.fn](p) : bez(A.o[0], A.o[1], B.i[0], B.i[1], p);
+  const S = spatialSeg(L, lo), total = S.cum[S.N];
+  let s;
+  if (total < 1e-6 || e <= 0 || e >= 1) s = e;   // overshoot curves extrapolate the curve
+  else {
+    const d = e * total; let j = 1; while (j < S.N && S.cum[j] < d) j++;
+    s = (j - 1 + (d - S.cum[j-1]) / ((S.cum[j] - S.cum[j-1]) || 1)) / S.N;
+  }
+  return bezPt(S.p1, S.c1, S.c2, S.p2, s);
 }
 function kfIndex(L, k, t = time){
   const a = L.kf[k]; if (!a) return -1; const lt = t - start(L);
@@ -238,7 +284,7 @@ function wouldCycle(L, pid){ let p = L_(pid); for (let i = 0; p && i < 50; i++){
 
 /* ---------------- Project model ---------------- */
 function newProject(){
-  return {v:2, name:'My Reel', w:1080, h:1920, dur:10, fps:30, bg:'#101018', layers:[],
+  return {v:2, id: uid(), name:'My Reel', w:1080, h:1920, dur:10, fps:30, bg:'#101018', layers:[],
     motionBlur:true, shutter:180, defEase:'easyEase', guides:false};
 }
 function makeLayer(type, o = {}){
@@ -255,13 +301,24 @@ function makeLayer(type, o = {}){
   if (type === 'path') L.style = {points:[], closed:false, smooth:true, fillOn:false, fill:'#7c5cff', fill2:'', stroke:'#ffffff', strokeW:12, cap:'round', dash:0};
   if (type === 'image' || type === 'video' || type === 'audio') L.style = {mediaId:o.mediaId, volume:100, radius:0};
   if (type === 'adjust'){ L.fx = ['color']; L.in = o.in ?? 0; }
+  if (type === 'comp') L.style = {compId: o.compId};
+  L.masks = []; L.maskInv = false;
   Object.assign(L.style, o.style || {});
   Object.assign(L.props, o.props || {});
   if (o.fx) L.fx = o.fx.slice();
   return L;
 }
+function newProj(comp){ return {v:3, comps:[comp], main: comp.id}; }
+// A saved project: v3 wrapper {v:3, comps, main, active}, or one comp from v1/v2.
+function loadProject(obj){
+  const proj = obj && obj.v === 3 ? obj : newProj(migrate(obj));
+  proj.comps.forEach(c => { c.id = c.id || uid(); c.layers.forEach(L => { L.masks = L.masks || []; L.maskInv = !!L.maskInv; }); });
+  if (!proj.comps.some(c => c.id === proj.main)) proj.main = proj.comps[0].id;
+  return proj;
+}
 // Bring projects saved by v1 up to date
 function migrate(p){
+  p.id = p.id || uid();
   if (p.v === 2) return p;
   const old = {linear:'linear', easeIn:'easeIn', easeOut:'expoOut', easeInOut:'easyEase', back:'backOut', elastic:'elastic', bounce:'bounce', hold:'hold'};
   p.v = 2; p.motionBlur = true; p.shutter = 180; p.defEase = 'easyEase'; p.guides = false;
