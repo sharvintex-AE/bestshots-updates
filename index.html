@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BEST SHOTS</title>
+<meta name="claude:search" content="An interactive one-page website for BEST SHOTS, a photography and film studio. Visitors browse a filterable gallery with a full-screen viewer, drag a before-and-after grading slider, compare photo and video packages, read the latest studio updates and send a booking enquiry. Dark cinematic look with a camera viewfinder hero, like a photographer's portfolio site.">
+<meta name="description" content="BEST SHOTS: wedding, portrait, makeup, event and promo photography and films.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="progress" aria-hidden="true"></div>
+
+<header class="top" id="top">
+  <a class="logo" href="#home" aria-label="BEST SHOTS home"><span class="dot" aria-hidden="true"></span>BEST SHOTS</a>
+  <nav class="nav" id="nav" aria-label="Main">
+    <a href="#work">Work</a>
+    <a href="#services">Services</a>
+    <a href="#compare">Before / after</a>
+    <a href="#packages">Packages</a>
+    <a href="#updates">Updates</a>
+    <a href="#book" class="btn sm">Book a shoot</a>
+  </nav>
+  <button class="menu" id="menu" aria-expanded="false" aria-controls="nav" aria-label="Open menu"><span></span><span></span></button>
+</header>
+
+<main>
+  <!-- Hero: slideshow inside a camera viewfinder -->
+  <section class="hero" id="home" aria-label="Featured shots">
+    <div class="slides" id="slides"></div>
+    <div class="scrim" aria-hidden="true"></div>
+    <div class="vf" aria-hidden="true">
+      <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+      <div class="rec"><b></b>REC <span id="tc">00:00:00:00</span></div>
+      <div class="meta"><span>4K</span><span>25 fps</span><span>ISO 800</span><span>f/1.8</span></div>
+      <div class="focus" id="focus"></div>
+    </div>
+    <div class="hero-copy">
+      <h1>Weddings, portraits and promos, shot like cinema.</h1>
+      <p>Photo and film studio for couples, artists and brands. Candid when it should be, directed when it needs to be, and graded with care.</p>
+      <div class="row">
+        <a class="btn" href="#book">Book a shoot</a>
+        <a class="btn ghost" href="#work">See the work</a>
+      </div>
+    </div>
+    <div class="thumbs" id="thumbs" role="tablist" aria-label="Choose featured shot"></div>
+  </section>
+
+  <!-- Gallery -->
+  <section class="band" id="work">
+    <div class="wrap">
+      <div class="head">
+        <h2>Selected work</h2>
+        <div class="chips" id="chips" role="group" aria-label="Filter gallery"></div>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+
+  <!-- Services -->
+  <section class="band alt" id="services">
+    <div class="wrap svc">
+      <div class="svc-pic rv"><img id="svc-img" alt="" src="images/wedding-2.jpg" loading="lazy"><span id="svc-cap"></span></div>
+      <div>
+        <h2>What we shoot</h2>
+        <p class="lead">Pick a service to see the kind of frames it gets you.</p>
+        <div class="svc-list" id="svc-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Before / after -->
+  <section class="band" id="compare">
+    <div class="wrap ba-wrap">
+      <div class="ba-copy">
+        <h2>Every frame is graded by hand</h2>
+        <p class="lead">Drag the handle to compare a raw file with the finished edit. Shadows are set, skin is kept true and the light gets its colour back.</p>
+        <ul class="ticks">
+          <li>Colour grade matched across the whole set</li>
+          <li>Skin retouching that keeps texture</li>
+          <li>Same look in photos, films and reels</li>
+        </ul>
+      </div>
+      <div class="ba rv" id="ba">
+        <img id="ba-after" alt="Graded version of a night portrait" loading="lazy">
+        <div class="ba-before"><img id="ba-before" alt="Ungraded camera file of the same portrait" loading="lazy"></div>
+        <span class="tag l" id="ba-l"></span><span class="tag r" id="ba-r"></span>
+        <div class="handle" aria-hidden="true"><span></span></div>
+        <input type="range" id="ba-range" min="0" max="100" value="50" aria-label="Compare before and after">
+      </div>
+    </div>
+  </section>
+
+  <!-- Packages -->
+  <section class="band alt" id="packages">
+    <div class="wrap">
+      <div class="head">
+        <h2>Packages</h2>
+        <div class="tabs" role="tablist" aria-label="Package type">
+          <button role="tab" id="tab-photo" data-k="photo" aria-selected="true">Photo</button>
+          <button role="tab" id="tab-video" data-k="video" aria-selected="false">Video</button>
+          <button role="tab" id="tab-combo" data-k="combo" aria-selected="false">Photo + video</button>
+        </div>
+      </div>
+      <div class="pk" id="pk" role="tabpanel"></div>
+      <p class="note sample">Sample prices. Every shoot gets a written quote after a short call.</p>
+    </div>
+  </section>
+
+  <!-- Updates panel -->
+  <section class="band" id="updates">
+    <div class="wrap">
+      <div class="head">
+        <h2>BEST SHOTS updates</h2>
+        <div class="upd-tools">
+          <label class="search"><span class="sr">Search updates</span><input type="search" id="upd-q" placeholder="Search updates"></label>
+          <div class="chips" id="upd-chips" role="group" aria-label="Filter updates"></div>
+        </div>
+      </div>
+      <ol class="feed" id="feed"></ol>
+      <p class="empty" id="feed-empty" hidden>No updates match that search.</p>
+      <p class="note sample">Sample updates. Add yours in js/data.js.</p>
+    </div>
+  </section>
+
+  <!-- Booking -->
+  <section class="band book" id="book">
+    <div class="wrap book-grid">
+      <div>
+        <h2>Book a shoot</h2>
+        <p class="lead">Tell us what you're planning. You'll get a reply with availability and a quote.</p>
+        <ol class="steps">
+          <li><b>Enquire</b><span>Send the form. It opens a ready-written WhatsApp message.</span></li>
+          <li><b>Plan</b><span>A short call to fix the date, places, looks and shot list.</span></li>
+          <li><b>Shoot</b><span>We handle light, posing and timing on the day.</span></li>
+          <li><b>Deliver</b><span>Graded photos, films and reels in an online gallery.</span></li>
+        </ol>
+      </div>
+      <form class="form" id="form" novalidate>
+        <div class="two">
+          <label>Your name<input id="f-name" name="name" autocomplete="name" required></label>
+          <label>Phone or WhatsApp<input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required></label>
+        </div>
+        <div class="two">
+          <label>Shoot type<select id="f-type" name="type"></select></label>
+          <label>Date<input id="f-date" name="date" type="date"></label>
+        </div>
+        <div class="two">
+          <label>Package<select id="f-pkg" name="pkg"><option value="">Not sure yet</option></select></label>
+          <label>Location<input id="f-place" name="place" placeholder="City or venue"></label>
+        </div>
+        <label>Anything else<textarea id="f-msg" name="msg" rows="4" placeholder="Number of people, looks, references, timings"></textarea></label>
+        <p class="err" id="f-err" role="alert"></p>
+        <button class="btn wide" type="submit">Prepare my enquiry</button>
+      </form>
+      <div class="done" id="done" hidden tabindex="-1">
+        <h3>Your enquiry is ready</h3>
+        <p>Send it on WhatsApp, or copy it into any chat or email. It has not been sent yet.</p>
+        <pre id="out"></pre>
+        <div class="row">
+          <a class="btn" id="wa" target="_blank" rel="noopener">Send on WhatsApp</a>
+          <button class="btn ghost" id="copy" type="button">Copy message</button>
+          <a class="btn ghost" id="mail" hidden>Email instead</a>
+        </div>
+        <p class="note" id="mail-text" hidden></p>
+        <button class="link" id="again" type="button">Start a new enquiry</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div>
+      <a class="logo" href="#home"><span class="dot" aria-hidden="true"></span>BEST SHOTS</a>
+      <p>Photography and films for weddings, portraits, makeup artists, events and brands.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="#work">Work</a><a href="#services">Services</a><a href="#packages">Packages</a><a href="#updates">Updates</a><a href="#book">Book</a>
+    </nav>
+    <div class="contact" id="contact"></div>
+  </div>
+  <p class="wrap legal">© <span id="year"></span> BEST SHOTS</p>
+</footer>
+
+<!-- Lightbox -->
+<dialog class="lb" id="lb" aria-label="Photo viewer">
+  <div class="lb-bar">
+    <span id="lb-count"></span>
+    <button class="icon" id="lb-close" aria-label="Close viewer">✕</button>
+  </div>
+  <div class="lb-track" id="lb-track"></div>
+  <button class="icon nav-btn prev" id="lb-prev" aria-label="Previous photo">‹</button>
+  <button class="icon nav-btn next" id="lb-next" aria-label="Next photo">›</button>
+</dialog>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
