@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Treasure dare</title>
+<meta name="claude:search" content="A money game where you bet your own money on promises such as daily steps, gym visits or no eating out. Keep the promise and the stake comes back with pearls; miss it and the chest sinks for 30 days. Also logs spending and income with monthly budgets. Illustrated treasure lagoon with chests above and below the water. A commitment contract, habit bet and gamified budget tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#06222d);--ink:light-dark(#07313f,#e9f8f7);--mute:light-dark(#44656f,#a3c3c8);
+--zone:light-dark(#dcf4f3,#0d3745);--line:light-dark(#a9d9d9,#235363);--hot:#d93a26;--hotlow:#96200f;--gold:#ffc83d;--goldlow:#c98a09;
+--teal:light-dark(#0a7580,#6fdcdc);--bad:light-dark(#b32714,#ff9d8c);
+--sky1:light-dark(#66cdea,#0b2f4f);--sky2:light-dark(#ffe7bd,#2d6a80);--sun:light-dark(#fff3c9,#f3f0dc);--far:light-dark(#8ccfd3,#1d5264);--cloud:light-dark(#fff,#4a8297);
+--sea1:light-dark(#2bbcc4,#13707f);--sea2:light-dark(#05485d,#031a26);--sand:light-dark(#ffdf9e,#c9a56b);--sand2:light-dark(#efbd6c,#a07f4b);--rock:light-dark(#b98247,#6d4f30);--rock2:light-dark(#8a5a30,#4a3521)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big,button,.fig b{font-family:"Lilita One","Arial Rounded MT Bold",Nunito,sans-serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:26px}h2{font-size:25px}h3{font-size:19px}p{margin:0}
+button,input,select,textarea{font-size:16px;color:inherit}
+button{min-height:44px;padding:8px 16px;border:0;border-radius:14px;background:var(--zone);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.go,.coin{font-size:19px;min-height:54px;border-radius:18px}
+.go{background:var(--hot);color:#fff;box-shadow:inset 0 -5px var(--hotlow);padding-bottom:12px}
+.coin{background:var(--gold);color:#3d2600;box-shadow:inset 0 -5px var(--goldlow);padding-bottom:12px}
+.go:active,.coin:active{transform:translateY(2px);box-shadow:inset 0 -2px #0005}
+button:disabled{opacity:.5;cursor:default}
+.link{background:none;padding:8px 4px;font:800 15px Nunito,sans-serif;text-decoration:underline;text-underline-offset:3px;color:var(--teal)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>.go,.row>.coin{flex:1 1 140px}.sp{justify-content:space-between}
+.mute{color:var(--mute);font-size:15px}
+/* scene */
+#stage{position:relative;height:clamp(390px,104vw,560px);overflow:hidden;background:var(--sea2)}
+#stage svg.world{display:block;width:100%;height:100%;overflow:visible}
+.world text{font-family:"Lilita One",Nunito,sans-serif;font-size:23px;fill:#fff;text-anchor:middle}
+.world .t2{font-family:Nunito,sans-serif;font-weight:800;font-size:21px}
+.world [data-act]{cursor:pointer}
+#hud{position:absolute;inset:0 0 auto;padding:12px 16px;display:flex;gap:8px;align-items:center;color:#07313f}
+#hud h1{flex:1;color:light-dark(#07313f,#fff)}
+.chip{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:18px;background:#fff;color:#07313f;font-weight:800;font-size:15px;white-space:nowrap}
+#gear{width:44px;padding:0;background:#fff;color:#07313f;border-radius:50%;display:grid;place-items:center}
+/* panel */
+#panel{padding:0 0 calc(92px + env(safe-area-inset-bottom,0px))}
+#figs{display:grid;grid-template-columns:1.3fr 1fr 1fr;background:light-dark(#05485d,#031a26);color:#fff}
+.fig{padding:14px 8px 14px 16px}.fig+.fig{border-left:2px solid #ffffff2e}.fig span{display:block;font-size:14px;font-weight:700;color:#c5ebeb}.fig b{font-size:clamp(20px,5.6vw,29px);overflow-wrap:anywhere}
+.tab{padding:20px 16px;display:grid;gap:22px;max-width:760px;margin:auto}
+section{display:grid;gap:12px}
+#note{background:var(--gold);color:#3d2600;padding:6px 16px;font-weight:700;font-size:15px}
+#note button{color:inherit}
+.card{background:var(--zone);border-radius:20px;padding:16px;display:grid;gap:12px}
+.card .top{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center}
+.ico{width:44px;height:44px;border-radius:14px;background:var(--teal);color:var(--bg);display:grid;place-items:center}
+.ico svg,button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.card .big{font-size:23px}
+.pips{display:flex;flex-wrap:wrap;gap:5px}.pips i{flex:1 1 18px;max-width:64px;height:14px;border-radius:7px;background:var(--bg);border:2px solid var(--line)}
+.pips .ok{background:var(--teal);border-color:var(--teal)}.pips .no{background:var(--hot);border-color:var(--hot)}.pips .now{border-color:var(--ink)}
+.bar{height:14px;border-radius:7px;background:var(--bg);overflow:hidden}.bar i{display:block;height:100%;border-radius:7px;background:var(--teal)}.bar .over{background:var(--hot)}
+.list{display:grid;margin:0;padding:0;list-style:none}
+.list>li,.list>button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 0;border-bottom:2px solid var(--zone);text-align:start}
+.list>button{background:none;border-radius:0;font:inherit;width:100%}
+.list b{font-weight:800;overflow-wrap:anywhere}.list .amt{font-weight:800;text-align:end;white-space:nowrap}.in{color:var(--teal)}.bad{color:var(--bad)}
+nav{position:fixed;inset:auto 0 0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:2px solid var(--line)}
+nav button{min-height:54px;background:none;display:grid;place-items:center;gap:2px;font-size:15px;padding:4px}
+nav button[aria-current=page]{background:light-dark(#05485d,#6fdcdc);color:light-dark(#fff,#06222d)}
+#shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
+#shop>div{background:var(--zone);border-radius:18px;padding:12px;display:grid;gap:8px;text-align:center}
+#shop svg{width:100%;height:92px;background:linear-gradient(var(--sky1),var(--sky2));border-radius:12px}
+/* fields */
+label,.lab{display:grid;gap:5px;font-weight:800;font-size:15px}
+input,select,textarea{width:100%;min-height:48px;padding:8px 14px;border:2px solid var(--line);border-radius:14px;background:var(--bg);font-family:Nunito,sans-serif;font-weight:700}
+input.amount{font:400 34px "Lilita One",Nunito,sans-serif;min-height:64px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{font:800 15px Nunito,sans-serif;padding:8px 14px;border-radius:22px}
+.chips button[aria-pressed=true]{background:var(--teal);color:var(--bg)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px}.picks button{min-height:92px;display:grid;place-items:center;align-content:center;gap:8px;font:800 15px/1.2 Nunito,sans-serif}
+dialog{border:0;padding:0;width:min(480px,100%);max-width:100%;max-height:94dvh;margin:auto auto 0;border-radius:26px 26px 0 0;background:var(--bg);color:var(--ink);overflow:auto}
+dialog::backdrop{background:#02141dc4}
+dialog form{padding:20px 18px 24px;display:grid;gap:16px}
+.deal{background:light-dark(#05485d,#0d3745);color:#fff;border-radius:18px;padding:14px 16px;display:grid;gap:6px}.deal b{color:var(--gold)}
+.warn{background:light-dark(#ffe3dd,#4d1c14);color:light-dark(#7a1709,#ffd5cc);border-radius:14px;padding:12px 14px;font-weight:700}
+.res{text-align:center;justify-items:center}.res svg{width:min(300px,100%);height:180px}.res h2{font-size:36px}
+#toast{position:fixed;left:16px;right:16px;bottom:96px;z-index:9;max-width:440px;margin:auto;background:#07313f;color:#fff;border-radius:16px;padding:8px 8px 8px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;font-weight:700}
+#toast button{background:var(--gold);color:#3d2600}
+#intro{padding:22px 16px 40px;display:grid;gap:16px;max-width:560px;margin:auto}#intro h2{font-size:34px}
+.bub{animation:up 7s linear infinite}.bob{animation:bob 4s ease-in-out infinite alternate}.pop{animation:pop 1.1s ease-out both}
+@keyframes up{from{transform:translateY(0)}to{transform:translateY(-260px);opacity:0}}@keyframes bob{to{transform:translateY(-7px)}}@keyframes pop{from{transform:translateY(60px) scale(.3)}60%{transform:translateY(-14px)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.bub{display:none}}
+@media(min-width:600px){dialog{margin:auto;border-radius:26px}}
+@media(min-width:980px){
+#app{display:grid;grid-template-columns:minmax(0,1fr) 470px;height:100%}
+#stage{height:100%}#panel{overflow-y:auto;padding:0;display:flex;flex-direction:column}
+nav{position:sticky;top:0;bottom:auto;order:-1;border:0;border-bottom:2px solid var(--line);padding:10px 16px}
+.tab{width:100%;margin:0}#toast{bottom:24px}#intro{margin:auto 0}}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="stage">
+<svg class="world" viewBox="0 0 600 640" role="img" aria-labelledby="wt"><title id="wt">Treasure lagoon</title>
+<defs>
+<linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient>
+<linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop style="stop-color:var(--sea1)"/><stop offset="1" style="stop-color:var(--sea2)"/></linearGradient>
+</defs>
+<rect x="-2000" y="-2000" width="5000" height="2001" style="fill:var(--sky1)"/><rect x="-2000" width="5000" height="264" fill="url(#gs)"/>
+<circle cx="475" cy="150" r="46" style="fill:var(--sun)"/>
+<g style="fill:var(--cloud)" opacity=".85"><path d="M330 126a18 18 0 0 1 22-20 26 26 0 0 1 48 2 16 16 0 0 1 14 18z"/><path d="M640 170a18 18 0 0 1 22-20 26 26 0 0 1 48 2 16 16 0 0 1 14 18zM-260 130a18 18 0 0 1 22-20 26 26 0 0 1 48 2 16 16 0 0 1 14 18z"/></g>
+<path d="M430 262c30-30 46-42 70-42s34 20 52 22 34 8 48 20zM760 262c40-46 70-54 110-54s80 24 120 54z" style="fill:var(--far)"/>
+<g id="sky"></g>
+<rect x="-2000" y="258" width="5000" height="384" fill="url(#gw)"/><rect x="-2000" y="641" width="5000" height="2000" style="fill:var(--sea2)"/>
+<path d="M430 262h90l70 380H370zM560 262h60l170 380H680z" fill="#fff" opacity=".07"/>
+<rect x="-2000" y="256" width="5000" height="5" fill="#fff" opacity=".6"/>
+<g id="surf"></g>
+<g stroke="#fff" stroke-opacity=".28" stroke-width="2" stroke-dasharray="3 11"><path d="M190 373H2600M175 457H2600M165 540H2600"/></g>
+<g opacity=".85"><text class="t2" x="592" y="365" style="text-anchor:end">10 days</text><text class="t2" x="592" y="449" style="text-anchor:end">20 days</text><text class="t2" x="592" y="532" style="text-anchor:end">30 days</text></g>
+<path d="M-2000 600H60C200 590 330 612 420 604S560 590 640 602 900 610 3000 600V2600H-2000z" style="fill:var(--rock2)"/>
+<path d="M-2000 250H400C330 292 214 300 184 380 160 450 176 560 90 606V2600H-2000z" style="fill:var(--rock)"/>
+<path d="M-2000 262H380C320 296 200 300 160 384 140 440 120 500 40 520L-2000 540z" style="fill:var(--sand2)" opacity=".75"/>
+<path d="M-2000 196C-600 180-100 196 60 196 210 196 330 214 420 262H-2000z" style="fill:var(--sand)"/>
+<path d="M-2000 262H420C370 244 310 236 250 238 120 242-300 240-2000 246z" style="fill:var(--sand2)" opacity=".6"/>
+<g id="beach"></g><g id="active"></g>
+<g fill="#ff8d6b"><path d="M486 604c-4-22-20-26-16-44 6 8 10 8 12 18 0-14 2-22 10-32 4 14 0 22 0 32 4-8 8-12 14-14 0 18-12 22-12 40z"/><path d="M700 604c-4-22-20-26-16-44 6 8 10 8 12 18 0-14 2-22 10-32 4 14 0 22 0 32 4-8 8-12 14-14 0 18-12 22-12 40z"/></g>
+<g id="octo" transform="translate(238 598) scale(.78)"><g fill="none" stroke="#c9436a" stroke-width="17" stroke-linecap="round"><path d="M-34-30C-60-20-50 4-84-2M-18-20C-30 2-46 6-52-4M18-20C30 2 46 6 54-6M34-30c26 10 20 34 54 22"/></g><path d="M-46-52C-46-98-22-116 0-116s46 18 46 64c0 22-18 34-46 34s-46-12-46-34z" fill="#e8688a"/><path d="M8-116c26 4 38 24 38 64 0 22-18 34-46 34 40-14 34-66 8-98z" fill="#c9436a"/><circle cx="-16" cy="-56" r="12" fill="#fff"/><circle cx="16" cy="-56" r="12" fill="#fff"/><circle cx="-12" cy="-58" r="6" fill="#07313f"/><circle cx="20" cy="-58" r="6" fill="#07313f"/><path d="M-8-36q8 7 16 0" stroke="#7c1f3d" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+<g id="sunk"></g>
+<g fill="none" stroke="#fff" stroke-width="2.5" opacity=".6"><circle class="bub" cx="300" cy="580" r="5"/><circle class="bub" style="animation-delay:-3s" cx="560" cy="590" r="7"/><circle class="bub" style="animation-delay:-5s" cx="430" cy="585" r="4"/></g>
+<g id="fish"><g fill="#ffc83d"><path d="M548 318c14-14 30-10 38 0-8 10-24 14-38 0l-12-10v20z"/><path d="M880 420c14-14 30-10 38 0-8 10-24 14-38 0l-12-10v20z"/></g></g>
+</svg>
+<div id="hud"><h1>Treasure dare</h1><span class="chip" id="streak" hidden></span><span class="chip" id="pearls" hidden></span><button id="gear" data-act="settings" aria-label="Settings" hidden><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></div>
+</div>
+<div id="panel">
+<div id="load" class="tab"><p class="mute" id="loadmsg">Opening your lagoon…</p></div>
+<div id="intro" hidden>
+<h2>Bet your own money on yourself</h2>
+<p>Put a stake on a promise, like 8,000 steps today. Keep it and the money comes straight back. Miss it and the chest sinks, out of reach for 30 days. It is always yours.</p>
+<div class="two"><label>Currency<select id="i-cur"></select></label><label>Money you have now<input id="i-bal" inputmode="decimal" placeholder="0" autocomplete="off"></label></div>
+<button class="go" data-act="begin">Start my lagoon</button>
+<button data-act="demo">Look around with sample data</button>
+<p class="mute" id="where"></p>
+</div>
+<div id="game" hidden>
+<div id="note" class="row sp" hidden><span>Sample data. Nothing here is saved.</span><button class="link" data-act="leave">Start my own</button></div>
+<div id="figs"></div>
+<div class="tab" id="t-lagoon">
+<div class="row"><button class="go" data-act="bet">New bet</button><button class="coin" data-act="money">Log money</button></div>
+<section><h2>On the beach</h2><div id="bets" style="display:grid;gap:12px"></div></section>
+<section id="sunkbox"><h2>Under water</h2><p class="mute">Each chest floats up a little every day.</p><ul class="list" id="sunklist"></ul></section>
+</div>
+<div class="tab" id="t-money" hidden>
+<section><div class="row sp"><button data-act="mon" data-n="-1" aria-label="Previous month">‹</button><h2 id="mname"></h2><button data-act="mon" data-n="1" aria-label="Next month" id="mnext">›</button></div>
+<div class="card" id="allow"></div></section>
+<button class="coin" data-act="money">Log money</button>
+<section><div class="row sp"><h2>Where it went</h2><button data-act="budget">Set budgets</button></div><div id="cats" style="display:grid;gap:14px"></div></section>
+<section><h2>Entries</h2><input id="find" type="search" placeholder="Search notes and categories" aria-label="Search entries"><div class="list" id="ledger"></div></section>
+</div>
+<div class="tab" id="t-prizes" hidden>
+<section><div class="card" id="rank"></div></section>
+<section><h2>Spend your pearls</h2><p class="mute">Three wins in a row and every win after that pays double pearls, until a chest sinks.</p><div id="shop"></div></section>
+<section><h2>Finished bets</h2><ul class="list" id="hist"></ul></section>
+</div>
+</div>
+<nav id="nav" hidden aria-label="Main"><button data-act="tab" data-t="lagoon">Lagoon</button><button data-act="tab" data-t="money">Money</button><button data-act="tab" data-t="prizes">Prizes</button></nav>
+</div>
+</div>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const LOCK=30,RING=60,CATS=['Eating out','Groceries','Transport','Shopping','Fun','Bills','Health','Other'],INC=['Salary','Freelance','Gift','Other'];
+const CUR={INR:'₹ Rupee',AED:'AED Dirham',USD:'$ US dollar',EUR:'€ Euro',GBP:'£ Pound',SAR:'SAR Riyal',SGD:'S$ Singapore dollar',CAD:'CA$ Canadian dollar',AUD:'A$ Australian dollar'};
+const ICO={steps:'M3 15c4 0 5-3 6-8l3 1c0 3 3 5 9 7v4H3zM10 11l3-1',gym:'M7 7v10M4 9v6M17 7v10M20 9v6M7 12h10',food:'M7 3v18M4 3v5q0 3 3 3t3-3V3M17 21V3q-4 3-4 8 0 2 4 2',purse:'M3 7h16v12H3zM3 7l12-4v4M15 13h4',book:'M12 6q-4-3-9-2v14q5-1 9 2 4-3 9-2V4q-5-1-9 2zM12 6v14',alarm:'M12 8v5l3 2M5 3 2 6M19 3l3 3',star:'M12 3l2.7 6 6.3.6-4.800 4.200 1.400 6.200-5.600-3.300L6.400 20l1.400-6.200L3 9.600 9.300 9z'};
+const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[k]||ICO.star}"/>${k==='alarm'?'<circle cx="12" cy="13" r="8"/>':''}</svg>`;
+const PRE=[
+{i:'steps',l:'Walk my steps',type:'num',name:'Walk',target:8000,unit:'steps',days:1},
+{i:'food',l:'No eating out',type:'none',name:'No eating out',cat:'Eating out',days:3},
+{i:'purse',l:'Spend under a limit',type:'under',name:'Spend under a limit',cat:'',target:0,days:7},
+{i:'gym',l:'Go to the gym',type:'tick',name:'Go to the gym',days:3},
+{i:'book',l:'Read',type:'num',name:'Read',target:20,unit:'pages',days:7},
+{i:'alarm',l:'Wake up early',type:'tick',name:'Up by 6 am',days:5},
+{i:'star',l:'My own promise',type:'tick',name:'',days:1}];
+const DECO={boat:['Sailing boat',40],parrot:['Parrot',60],turtle:['Sea turtle',80],light:['Lighthouse',120],balloon:['Hot-air balloon',160],whale:['Whale',240]};
+const RANKS=['Paddler','Snorkeller','Free diver','Deep diver','First mate','Captain','Sea legend'];
+
+/* dates: local yyyy-mm-dd */
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const D=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const add=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return ymd(d)},gap=(a,b)=>Math.round((D(b)-D(a))/864e5);
+const now=()=>ymd(new Date()),nice=s=>s===now()?'today':s===add(now(),1)?'tomorrow':s===add(now(),-1)?'yesterday':D(s).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+const pl=(n,w)=>n+' '+w+(n===1?'':'s'),num=n=>Number(n).toLocaleString();
+const cents=v=>Math.round(parseFloat(String(v).replace(/[^\d.]/g,''))*100)||0;
+
+/* data: every record is one small document with an id and a kind k */
+let docs=new Map(),mode='wait',col=null,sure=false,tab='lagoon',month=now().slice(0,7),extra=null,F=null,dead=false;
+const all=k=>[...docs.values()].filter(d=>d.k===k),conf=()=>docs.get('set')||{cur:'INR',bud:{}};
+const cash=c=>{const n=c/100;try{return new Intl.NumberFormat(undefined,{style:'currency',currency:conf().cur,maximumFractionDigits:n%1?2:0,minimumFractionDigits:n%1?2:0}).format(n)}catch{return n.toFixed(2)}};
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const chain={};
+function put(id,d){
+  d?docs.set(id,d):docs.delete(id);render();
+  if(mode==='local')try{localStorage.setItem('treasure-dare',JSON.stringify([...docs]))}catch{toast('This browser would not save that.')}
+  if(mode==='db')chain[id]=(chain[id]||Promise.resolve()).then(()=>d?col.doc(id).set(d):col.doc(id).delete()).catch(()=>toast('That did not save. Check your connection and try again.'));
+  return chain[id];
+}
+
+/* rules of the game */
+const outs=()=>{const t=all('tx').filter(t=>t.t==='out');return extra?[...t.filter(x=>x.id!==extra.id),extra]:t};
+const spent=(cat,a,b)=>outs().filter(t=>t.d>=a&&t.d<=b&&(!cat||t.c===cat)).reduce((s,t)=>s+t.a,0);
+function judge(b){
+  const T=now(),end=add(b.start,b.days-1);let r={s:'on',end,days:[]};
+  const lose=on=>{r.s='lost';r.on=on};
+  let miss=0,all=true;
+  for(let i=0;i<b.days;i++){
+    const d=add(b.start,i);let s='';
+    if(b.type==='none')s=spent(b.cat,d,d)>0?'no':d<T?'ok':'';
+    else if(b.type==='under')s=d<T?'ok':'';
+    else if(b.type==='num'?(b.log?.[d]||0)>=b.target:b.log?.[d])s='ok';
+    else if(d<add(T,-1))s='no'; /* yesterday can still be filled in today */
+    if(s==='no'&&++miss>(b.shield||0)&&!r.on)lose(d);
+    if(!s)all=false;
+    r.days.push({d,s});
+  }
+  if(b.type==='under'){let sum=0;for(const x of r.days){sum+=spent(b.cat,x.d,x.d);if(sum>b.target){x.s='no';if(!r.on)lose(x.d)}}r.sum=sum}
+  if(!r.on&&b.quit)lose(b.quit);
+  if(!r.on&&all){r.s='won';r.on=end}
+  if(b.res){r.s=b.res;r.on=b.on}
+  if(r.s==='lost'){r.up=add(r.on,LOCK);r.left=gap(T,r.up);if(r.left<=0)r.s='back'}
+  return r;
+}
+function sums(){
+  const B=all('bet').map(b=>({b,j:judge(b)})),tx=all('tx');
+  const o={B,stake:0,sunk:0,free:0,earned:0,run:0,wins:0,losses:0};
+  for(const t of tx)o.free+=t.t==='in'?t.a:-t.a;
+  for(const{b,j}of B){if(j.s==='on')o.stake+=b.stake;if(j.s==='lost')o.sunk+=b.stake;if(b.shield)o.rings=(o.rings||0)+1}
+  o.free-=o.stake+o.sunk;
+  o.done=B.filter(x=>x.j.s!=='on').sort((x,y)=>x.j.on<y.j.on?-1:x.j.on>y.j.on?1:x.b.at-y.b.at);
+  for(const x of o.done){if(x.j.s==='won'){o.run++;o.wins++;x.p=prize(x.b.days)*(o.run>3?2:1);o.earned+=x.p}else{o.run=0;o.losses++}}
+  o.earned+=2*new Set(tx.map(t=>ymd(new Date(t.at)))).size;
+  o.pearls=Math.max(0,o.earned-RING*(o.rings||0)-all('deco').reduce((s,d)=>s+(DECO[d.id]?.[1]||0),0));
+  o.lv=1;while(25*o.lv*(o.lv+1)<=o.earned)o.lv++;
+  return o;
+}
+const prize=d=>Math.min(100,10+5*d);
+const what=b=>b.type==='num'?`${b.name} ${num(b.target)} ${b.unit}${b.days>1?' a day':''}`:b.type==='under'?`Spend under ${cash(b.target)}${b.cat?' on '+b.cat.toLowerCase():''}`:b.name;
+const bi=b=>ICO[b.i]?b.i:'star';
+
+/* drawings */
+const chest=(x,y,s,kind)=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="1" rx="50" ry="7" fill="#0003"/>${kind==='open'?`<path d="M-42-40l6-34q3-12 16-12h40q13 0 16 12l6 34z" fill="#7f3d1d"/><path d="M-35-42l5-27q2-8 10-8h40q8 0 10 8l5 27z" fill="#55260f"/><g fill="#ffc83d" stroke="#c98a09" stroke-width="2"><circle cx="-24" cy="-40" r="10"/><circle cx="24" cy="-40" r="10"/><circle cx="-8" cy="-46" r="11"/><circle cx="10" cy="-45" r="11"/></g>`:`<path d="M-44-36v-6q0-24 22-24h44q22 0 22 24v6z" fill="#c4713a"/><path d="M-34-52q4-9 14-9h30" stroke="#e79a5c" stroke-width="4" fill="none" stroke-linecap="round"/>`}<rect x="-42" y="-37" width="84" height="37" rx="5" fill="#a9582b"/><path d="M-42-13h84v8q0 5-5 5h-74q-5 0-5-5z" fill="#7f3d1d"/><g fill="#ffc83d"><rect x="-44" y="-40" width="88" height="7" rx="3"/><rect x="-32" y="-37" width="8" height="37"/><rect x="24" y="-37" width="8" height="37"/>${kind==='lock'?'':'<rect x="-9" y="-41" width="18" height="19" rx="4"/>'}</g>${kind==='lock'?`<g fill="none" stroke="#c9d6da" stroke-width="6" stroke-linecap="round" stroke-dasharray="5 9"><path d="M-44-60 44-4M44-60-44-4"/></g><path d="M-8-38v-7a8 8 0 0 1 16 0v7" fill="none" stroke="#e9f1f3" stroke-width="5"/><rect x="-15" y="-39" width="30" height="25" rx="5" fill="#d93a26"/><circle cy="-29" r="4" fill="#fff"/><rect x="-1.500" y="-28" width="3" height="8" fill="#fff"/>`:kind==='open'?'<circle cy="-32" r="3" fill="#55260f"/>':'<circle cy="-32" r="3" fill="#55260f"/>'}</g>`;
+const palm=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-7 0C-4-40 2-80 18-116l9 4C14-78 8-40 9 0z" fill="#9a6233"/><path d="M2 0c1-40 5-76 21-114l4 2C14-78 8-40 9 0z" fill="#6f421f"/><g fill="#2f9e58"><path d="M22-114c-22-22-52-18-66 6 22-10 44-10 66-6z"/><path d="M22-114c20-26 52-24 68 0-24-8-46-6-68 0z"/><path d="M22-114c-30-4-50 14-52 42 14-22 32-36 52-42z"/></g><g fill="#1f7a43"><path d="M22-114c28 0 48 18 48 44-12-22-28-38-48-44z"/><path d="M22-114c-4-24 10-42 32-46-14 14-24 28-32 46z"/></g><circle cx="17" cy="-108" r="7" fill="#7f3d1d"/><circle cx="29" cy="-107" r="7" fill="#55260f"/></g>`;
+const ART={
+boat:'<g class="bob"><path d="M-44-16h88q-6 26-24 26h-42q-16 0-22-26z" fill="#d93a26"/><path d="M-30 0h62q-5 10-14 10h-40q-6-2-8-10z" fill="#96200f"/><rect x="-3" y="-88" width="6" height="74" fill="#7f3d1d"/><path d="M7-86q38 26 38 60H7z" fill="#fff"/><path d="M-7-74q-28 22-28 48h28z" fill="#ffe7bd"/></g>',
+parrot:'<path d="M-4 0q-16-34 2-54 12-12 24 0 12 22-8 50l-6 24-8-2z" fill="#d93a26"/><path d="M4-34q18 6 6 38-16-10-6-38z" fill="#ffc83d"/><path d="M8-20q10 8 2 24-10-8-2-24z" fill="#1673b8"/><path d="M20-52q14 0 10 16l-10-5z" fill="#07313f"/><circle cx="11" cy="-49" r="5" fill="#fff"/><circle cx="12" cy="-49" r="2.500" fill="#07313f"/>',
+turtle:'<g fill="#7cc08a"><ellipse cx="40" cy="-10" rx="13" ry="10"/><path d="M14-2q14 20-4 28-12-10-6-28zM-22-2q-18 8-22 22 14 2 28-14z"/></g><path d="M-36 0q4-32 34-32t34 32q-34 12-68 0z" fill="#2f8a55"/><path d="M-14-26l12-5 13 6-2 17-20 1z" fill="#54b577"/><circle cx="45" cy="-13" r="2.500" fill="#07313f"/>',
+light:'<path d="M-20 0l6-90h28l6 90z" fill="#fff"/><path d="M2-90h12l6 90H4z" fill="#cfdde0"/><path d="M-18.500-24h37l1.500 22h-40zM-16-62h32l1.300 19h-34.600z" fill="#d93a26"/><rect x="-18" y="-96" width="36" height="7" fill="#07313f"/><rect x="-11" y="-114" width="22" height="18" fill="#ffc83d"/><path d="M-15-114 0-130l15 16z" fill="#d93a26"/>',
+balloon:'<g class="bob"><path d="M0 0c-30-22-42-38-42-60a42 42 0 0 1 84 0C42-38 30-22 0 0z" fill="#ffc83d"/><path d="M0 0c-14-22-18-38-18-60 0-26 8-42 18-42s18 16 18 42C18-38 14-22 0 0z" fill="#d93a26"/><path d="M-8-4-7 12M8-4 7 12" stroke="#7f3d1d" stroke-width="2"/><rect x="-10" y="11" width="20" height="15" rx="3" fill="#a9582b"/></g>',
+whale:'<path d="M-62 0C-62-40-20-52 14-46 40-42 52-24 60-22q10-10 8-24 16 2 16 18 12-4 18 8-14 14-28 12C60 14 30 24-6 22-42 22-62 16-62 0z" fill="#2b6f9e"/><path d="M-60 6C-30 20 20 18 50 2 40 16 20 24-6 22-40 22-56 16-60 6z" fill="#cfe9ee"/><circle cx="-38" cy="-8" r="4" fill="#fff"/><circle cx="-38" cy="-8" r="2" fill="#07313f"/><path d="M-14-50q-2-18-16-20M-14-50q2-18 16-20" stroke="#dff5f5" stroke-width="5" fill="none" stroke-linecap="round"/>'};
+const at=(k,x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})">${ART[k]}</g>`;
+const crab='<g transform="translate(396 246)"><g fill="none" stroke="#b32714" stroke-width="4" stroke-linecap="round"><path d="M-14-4-24 4M14-4 24 4M-12-10-26-6M12-10l14 4"/></g><path d="M-18-12c-14-4-16-18-8-24l4 10 6-8c4 10 2 16-2 22zM18-12c14-4 16-18 8-24l-4 10-6-8c-4 10-2 16 2 22z" fill="#ff6a4d"/><ellipse cy="-10" rx="19" ry="13" fill="#ff6a4d"/><path d="M-17-6q17 14 34 0-5 9-17 9t-17-9z" fill="#b32714"/><circle cx="-6" cy="-20" r="5" fill="#fff"/><circle cx="6" cy="-20" r="5" fill="#fff"/><circle cx="-5" cy="-20" r="2.500" fill="#07313f"/><circle cx="7" cy="-20" r="2.500" fill="#07313f"/></g>';
+function scene(o){
+  const has=k=>docs.get(k)?.on;
+  $('sky').innerHTML=has('balloon')?at('balloon',300,150,.7):'';
+  $('surf').innerHTML=(has('light')?at('light',560,262,.75):'')+(has('boat')?at('boat',478,258,.8):'')+(has('whale')?at('whale',760,470,1):'')+(has('whale')?at('whale',420,336,.62):'')+(has('turtle')?at('turtle',250,470,.75):'');
+  $('beach').innerHTML=palm(-14,214,1.05)+palm(-190,214,1.2)+palm(-420,212,1.1)+(has('parrot')?at('parrot',34,204,.75):'')+crab;
+  const on=o.B.filter(x=>x.j.s==='on').slice(0,3);
+  $('active').innerHTML=on.map(({b},i)=>{const x=92+i*106;return`<g data-act="show" data-id="${esc(b.id)}">${chest(x,222+i*4,.82,'open')}<text x="${x}" y="${246+i*4}" style="fill:#4a2600">${esc(cash(b.stake))}</text></g>`}).join('');
+  const dn=o.B.filter(x=>x.j.s==='lost').sort((a,b)=>a.j.left-b.j.left).slice(0,4),X=[470,382,300,226];
+  $('sunk').innerHTML=dn.map(({b,j},i)=>{const y=290+Math.min(30,j.left)/30*250;return`<g data-act="show" data-id="${esc(b.id)}"><g class="bob" style="animation-delay:-${i}s">${chest(X[i],y,.8,'lock')}</g><text x="${X[i]}" y="${y+25}">${esc(cash(b.stake))}</text><text class="t2" x="${X[i]}" y="${y+47}">${pl(j.left,'day')}</text></g>`}).join('');
+  $('octo').style.display=dn.length>3?'none':'';
+  $('wt').textContent=`Treasure lagoon: ${pl(on.length,'stake')} on the beach, ${pl(dn.length,'chest')} under water`;
+}
+
+/* screens */
+function betCard({b,j}){
+  const T=now(),Y=add(T,-1),live=T>=b.start,inR=d=>d>=b.start&&d<=j.end,v=b.log?.[T]||0;
+  const need=d=>inR(d)&&!j.days.find(x=>x.d===d)?.s;
+  let act='',info='';
+  if(b.type==='num'){
+    info=inR(T)?`<div class="bar"><i style="width:${Math.min(100,v/b.target*100)}%"></i></div><p>${num(v)} of ${num(b.target)} ${esc(b.unit)} today</p>`:'';
+    act=(need(Y)?`<button data-act="log" data-id="${b.id}" data-d="${Y}">Add yesterday</button>`:'')+(need(T)?`<button class="coin" data-act="log" data-id="${b.id}" data-d="${T}">Log ${esc(b.unit)}</button>`:'');
+  }else if(b.type==='tick')act=(need(Y)?`<button data-act="tick" data-id="${b.id}" data-d="${Y}">I did it yesterday</button>`:'')+(need(T)?`<button class="coin" data-act="tick" data-id="${b.id}" data-d="${T}">Done for today</button>`:'');
+  else if(b.type==='under')info=`<div class="bar"><i class="${j.sum>b.target*.8?'over':''}" style="width:${Math.min(100,j.sum/b.target*100)}%"></i></div><p>${esc(cash(j.sum))} spent, ${esc(cash(b.target-j.sum))} to go before it sinks</p>`;
+  else info=`<p>Checked against the spending you log.</p>`;
+  if(!live)info=`<p>Starts ${nice(b.start)}.</p>`;
+  const left=gap(T,j.end)+1;
+  return`<article class="card" id="b-${esc(b.id)}"><div class="top"><span class="ico">${icon(bi(b))}</span><div><h3>${esc(what(b))}</h3><p class="mute">${left<=0?'Waiting for yesterday':left===1?'Last day':left+' days to go'}${b.shield?', life ring on':''}</p></div><span class="big">${esc(cash(b.stake))}</span></div>
+  ${b.days>1?`<div class="pips" role="img" aria-label="${j.days.filter(x=>x.s==='ok').length} of ${b.days} days kept">${j.days.map(x=>`<i class="${x.s} ${x.d===T?'now':''}"></i>`).join('')}</div>`:''}${info}
+  <div class="row">${act}</div><div class="row sp"><span>${b.days>=3&&!b.shield&&b.type!=='under'?`<button class="link" data-act="ring" data-id="${b.id}">Life ring, ${RING} pearls</button>`:''}</span>${Date.now()-b.at<6e5?`<button class="link" data-act="undo" data-id="${b.id}">Take it back</button>`:`<button class="link" data-act="quit" data-id="${b.id}">I missed it</button>`}</div></article>`;
+}
+function render(){
+  const wait=mode==='wait',fresh=!wait&&!docs.get('set');
+  $('load').hidden=!wait;$('intro').hidden=!fresh;$('game').hidden=$('nav').hidden=wait||fresh;$('gear').hidden=$('pearls').hidden=wait||fresh;$('note').hidden=mode!=='demo';
+  if(wait||fresh){$('streak').hidden=true;
+    const show=[['a',50000,'on'],['b',20000,'on'],['c',50000,'lost',8],['d',100000,'lost',22]].map(([id,stake,s,left])=>({b:{id,stake,days:1},j:{s,left}}));
+    scene({B:show});$('where').textContent=mode==='local'?'Your entries stay in this browser only.':'Your entries are private to you.';return}
+  const o=sums(),T=now();scene(o);
+  $('pearls').innerHTML=`<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#bfe6ea"/><circle cx="9" cy="9" r="8" fill="none" stroke="#0a7580" stroke-width="1.500"/><circle cx="6.500" cy="6.500" r="2.500" fill="#fff"/></svg>${num(o.pearls)}<span style="position:absolute;width:1px;height:1px;overflow:hidden">pearls</span>`;
+  $('streak').hidden=o.run<2;$('streak').textContent=o.run+' wins in a row';
+  $('figs').innerHTML=[['Free to use',o.free],['At stake',o.stake],['Sunk',o.sunk]].map(([l,v])=>`<div class="fig"><span>${l}</span><b>${esc(cash(v))}</b></div>`).join('');
+  const on=o.B.filter(x=>x.j.s==='on').sort((a,b)=>a.j.end<b.j.end?-1:1),dn=o.B.filter(x=>x.j.s==='lost').sort((a,b)=>a.j.left-b.j.left);
+  $('bets').innerHTML=on.map(betCard).join('')||'<p class="card">No stakes out right now. Pick something you can do today and put a little money on it.</p>';
+  $('sunkbox').hidden=!dn.length;
+  $('sunklist').innerHTML=dn.map(({b,j})=>`<li id="b-${esc(b.id)}"><b>${esc(what(b))}</b><span class="amt">${esc(cash(b.stake))}</span><span class="mute">Back ${nice(j.up)}, in ${pl(j.left,'day')}</span><button class="link" data-act="moved" data-id="${esc(b.id)}">${b.moved?'Moved aside ✓':'Mark as moved aside'}</button></li>`).join('');
+  /* money */
+  const a=month+'-01',dim=new Date(+month.slice(0,4),+month.slice(5),0).getDate(),z=month+'-'+dim,cur=month===T.slice(0,7),bud=conf().bud||{},tot=Object.values(bud).reduce((s,x)=>s+x,0);
+  const tx=all('tx').filter(t=>t.d>=a&&t.d<=z).sort((x,y)=>x.d<y.d?1:x.d>y.d?-1:y.at-x.at),sp=spent('',a,z),inc=tx.filter(t=>t.t==='in').reduce((s,t)=>s+t.a,0);
+  $('mname').textContent=D(a).toLocaleDateString(undefined,{month:'long',year:'numeric'});$('mnext').disabled=cur;
+  const before=cur&&T>a?spent('',a,add(T,-1)):0,td=cur?spent('',T,T):0,day=Math.max(0,tot-before)/(dim-+T.slice(8)+1)-td;
+  $('allow').innerHTML=(cur&&tot?`<div><p>${day>=0?'You can spend today':'Over today’s share by'}</p><b class="big ${day<0?'bad':''}" style="font-size:42px">${esc(cash(Math.floor(Math.abs(day)/100)*100))}</b></div>`:cur?`<p>Set a budget to see how much you can spend each day.</p>`:'')+`<div class="row sp"><span>In <b>${esc(cash(inc))}</b></span><span>Out <b>${esc(cash(sp))}</b></span>${tot?`<span>Budget <b>${esc(cash(tot))}</b></span>`:''}</div>`;
+  $('cats').innerHTML=CATS.map(c=>({c,s:spent(c,a,z),b:bud[c]||0})).filter(x=>x.s||x.b).sort((x,y)=>y.s-x.s).map(({c,s,b},_,L)=>`<div><div class="row sp"><b>${c}</b><span class="${b&&s>b?'bad':''}">${esc(cash(s))}${b?' of '+esc(cash(b)):''}</span></div><div class="bar" style="background:var(--zone)"><i class="${b&&s>b?'over':''}" style="width:${Math.min(100,s/(b||L[0].s||1)*100)}%"></i></div></div>`).join('')||'<p class="mute">Nothing spent this month yet.</p>';
+  ledger(tx);
+  /* prizes */
+  const lo=25*(o.lv-1)*o.lv,hi=25*o.lv*(o.lv+1);
+  $('rank').innerHTML=`<div class="row sp"><h2>${RANKS[Math.min(o.lv,RANKS.length)-1]}</h2><span class="big">Level ${o.lv}</span></div><div class="bar"><i style="width:${(o.earned-lo)/(hi-lo)*100}%"></i></div><p>${hi-o.earned} more pearls to level ${o.lv+1}</p><div class="row sp"><span>Kept <b>${o.wins}</b></span><span>Sunk <b>${o.losses}</b></span><span>In a row <b>${o.run}</b></span></div>`;
+  $('shop').innerHTML=Object.entries(DECO).map(([k,[n,p]])=>{const d=docs.get(k);return`<div><svg viewBox="-80 -125 160 160" aria-hidden="true"><g transform="scale(${k==='light'||k==='balloon'?.95:1})">${ART[k]}</g></svg><b>${n}</b><button data-act="buy" data-k="${k}" ${!d&&o.pearls<p?'disabled':''}>${d?d.on?'Hide':'Show':p+' pearls'}</button></div>`}).join('');
+  $('hist').innerHTML=[...o.done].reverse().map(({b,j,p})=>`<li><b>${esc(what(b))}</b><span class="amt ${j.s==='won'?'in':j.s==='lost'?'bad':''}">${esc(cash(b.stake))}</span><span class="mute">${j.s==='won'?`Kept, ${nice(j.on)}`:j.s==='lost'?`Sunk until ${nice(j.up)}`:`Sank, back since ${nice(j.up)}`}</span><span class="mute">${p?'+'+p+' pearls':''}</span></li>`).join('')||'<li class="mute">Your first finished bet will show up here.</li>';
+  for(const t of['lagoon','money','prizes'])$('t-'+t).hidden=t!==tab;
+  document.querySelectorAll('nav button').forEach(e=>e.dataset.t===tab?e.setAttribute('aria-current','page'):e.removeAttribute('aria-current'));
+  settle(o);
+}
+let shown=[];
+function ledger(tx){if(tx)shown=tx;const q=$('find').value.trim().toLowerCase();
+  $('ledger').innerHTML=shown.filter(t=>!q||(t.c+' '+(t.n||'')).toLowerCase().includes(q)).map(t=>`<button data-act="edit" data-id="${esc(t.id)}"><b>${esc(t.n||t.c)}</b><span class="amt ${t.t==='in'?'in':''}">${t.t==='in'?'+':'−'}${esc(cash(t.a))}</span><span class="mute">${t.n?esc(t.c)+', ':''}${nice(t.d)}</span></button>`).join('')||`<p class="mute">${q?'No entries match.':'No entries this month.'}</p>`}
+/* write a result down once its day is over, then tell the player */
+let busy=false;
+function settle(o){
+  if(busy||(mode==='db'&&!sure))return;busy=true;
+  for(const{b,j}of o.done)if(!b.res&&j.on<now())put(b.id,{...b,res:j.s==='won'?'won':'lost',on:j.on});
+  busy=false;
+  if($('dlg').open)return;
+  const x=o.done.find(x=>x.b.seen!==x.j.s);if(x)open_('result',{id:x.b.id,s:x.j.s,on:x.j.on,up:x.j.up,p:x.p||0});
+}
+
+/* dialogs */
+const chips=(id,list,sel)=>`<div class="chips" id="${id}">${list.map(([v,l])=>`<button type="button" data-act="chip" data-g="${id}" data-v="${esc(v)}" aria-pressed="${String(v)===String(sel)}">${esc(l)}</button>`).join('')}</div>`;
+const head=t=>`<div class="row sp" style="flex-wrap:nowrap"><h2 id="dt">${esc(t)}</h2><button type="button" data-act="close">Close</button></div>`;
+const val=i=>$(i)?.value??'';
+const VIEW={
+pick:()=>head('What will you bet on?')+`<div class="picks">${PRE.map((p,i)=>`<button type="button" data-act="pick" data-n="${i}"><span class="ico">${icon(p.i)}</span>${p.l}</button>`).join('')}</div>`,
+bet:f=>{const free=Math.max(0,sums().free),q=[.02,.05,.1].map(x=>{const n=free*x/100,m=10**Math.max(0,Math.floor(Math.log10(n||1)));return Math.max(1,Math.round(n/m)*m)}).filter((x,i,a)=>a.indexOf(x)===i&&x*100<=free);
+  return head(PRE.find(p=>p.i===f.i)?.l||'New bet')
+  +(f.type==='tick'?`<label>The promise<input id="f-name" maxlength="60" value="${esc(f.name)}" placeholder="Practise guitar for 30 minutes" autocomplete="off"></label>`:'')
+  +(f.type==='num'?`<label>${esc(f.unit[0].toUpperCase()+f.unit.slice(1))} each day<input id="f-target" inputmode="numeric" value="${esc(f.target)}" autocomplete="off"></label>`:'')
+  +(f.type==='under'?`<div class="two"><label>Limit in total<input id="f-limit" inputmode="decimal" placeholder="0" value="${f.target?f.target/100:''}" autocomplete="off"></label><label>Spending on<select id="f-cat"><option value="">Everything</option>${CATS.map(c=>`<option ${c===f.cat?'selected':''}>${c}</option>`).join('')}</select></label></div>`:'')
+  +`<div class="lab">For how long?${chips('days',[1,3,5,7,14,30].map(n=>[n,pl(n,'day')]),f.days)}</div><div class="lab">Starting${chips('start',[[0,'Today'],[1,'Tomorrow']],f.start)}</div>
+  <label>Your stake<input id="f-stake" class="amount" inputmode="decimal" placeholder="0" value="${f.stake?f.stake/100:''}" autocomplete="off"></label>${q.length?chips('quick',q.map(n=>[n,cash(n*100)]),''):''}
+  <div class="deal" id="deal"></div><p class="warn" id="err" hidden></p><button class="go">Put it on the line</button>`},
+money:f=>head(f.id?'Edit entry':'Log money')+chips('t',[['out','Spent'],['in','Received']],f.t)+`<label>Amount<input id="f-amt" class="amount" inputmode="decimal" placeholder="0" value="${f.a?f.a/100:''}" autocomplete="off"></label><div class="lab">Category${chips('c',(f.t==='in'?INC:CATS).map(c=>[c,c]),f.c)}</div><div class="two"><label>Note<input id="f-note" maxlength="80" value="${esc(f.n)}" autocomplete="off"></label><label>Date<input id="f-date" type="date" max="${now()}" value="${esc(f.d||now())}"></label></div><p class="warn" id="err" hidden></p><button class="coin">Save</button>${f.id?'<button type="button" class="link" data-act="del">Delete this entry</button>':''}`,
+log:f=>{const b=docs.get(f.id);return head(`${b.unit[0].toUpperCase()+b.unit.slice(1)} ${nice(f.d)}`)+`<label>Total so far<input id="f-val" class="amount" inputmode="numeric" placeholder="0" value="${esc(b.log?.[f.d]||'')}" autocomplete="off"></label><p class="mute">You need ${num(b.target)}. Read the number off your phone or watch.</p><button class="coin">Save</button>`},
+quit:f=>{const b=docs.get(f.id);return head('Let this one sink?')+`<p>${esc(what(b))}. ${esc(cash(b.stake))} goes under water until ${nice(add(now(),LOCK))}, and that can’t be undone tomorrow.</p><button class="go">Yes, I missed it</button>`},
+budget:()=>head('Monthly budgets')+`<div class="two">${CATS.map((c,i)=>`<label>${c}<input id="f-b${i}" inputmode="decimal" placeholder="0" value="${conf().bud?.[c]?conf().bud[c]/100:''}" autocomplete="off"></label>`).join('')}</div><button class="coin">Save budgets</button>`,
+result:f=>{const b=docs.get(f.id),w=f.s==='won',l=f.s==='lost';
+  const art=w||f.s==='back'?`<svg viewBox="-100 -120 200 130">${chest(0,0,1.15,'open')}<g fill="#ffc83d" stroke="#c98a09" stroke-width="2">${[-78,-52,-24,8,36,62,84].map((x,i)=>`<circle class="pop" style="animation-delay:${i*.07}s;transform-box:fill-box" cx="${x}" cy="${-70-(i*37%44)}" r="${7+i%3*2}"/>`).join('')}</g></svg>`:`<svg viewBox="-150 -100 300 130"><rect x="-150" y="-100" width="300" height="130" rx="16" fill="#05485d"/><path d="M-150-70q25-10 50 0t50 0 50 0 50 0 50 0 50 0v-30h-300z" fill="#66cdea"/>${chest(0,20,1,'lock')}</svg>`;
+  return`<div class="res" style="display:grid;gap:14px">${art}<h2 id="dt">${w?'You kept it':l?'The chest sank':'Your chest is back'}</h2><p>${esc(what(b))}</p><p class="big" style="font-size:30px">${w?`${esc(cash(b.stake))} back, +${f.p} pearls`:l?`${esc(cash(b.stake))} until ${nice(f.up)}`:`${esc(cash(b.stake))} is free again`}</p><p class="mute">${l?'This game can’t freeze your bank account. For a real lock, move the money to a separate account now and mark it below.':w?'The money is back in your free balance.':'Thirty days are up. If you moved it aside, move it back.'}</p></div>${l?`<button type="button" data-act="chip" data-g="moved" data-v="1" aria-pressed="${!!b.moved}">I moved it to a separate account</button>`:''}<button class="${l?'go':'coin'}">${l?'Got it':'Collect'}</button>`},
+settings:()=>head('Settings')+`<label>Currency<select id="f-cur">${Object.entries(CUR).map(([k,l])=>`<option value="${k}" ${k===conf().cur?'selected':''}>${l}</option>`).join('')}</select></label><button class="coin">Save</button>
+<div class="deal"><b>How the lock works</b><p>A missed stake is taken out of your free balance for ${LOCK} days. This game keeps score only: it never touches your bank, and nobody adds money when you win.</p></div>
+<details><summary>Backup and restore</summary><div style="display:grid;gap:10px;padding-top:10px"><button type="button" data-act="copy">Copy my data</button><label>Paste a backup<textarea id="f-back" rows="3"></textarea></label><button type="button" data-act="restore">Restore it</button></div></details><button type="button" class="link" data-act="wipe">Erase everything</button>`};
+function open_(v,f={}){F={...f,v};const d=$('dlg');d.innerHTML=`<form novalidate>${VIEW[v](F)}</form>`;if(!d.open)d.showModal();d.scrollTop=0;live();if(v==='money'||v==='log')d.querySelector('.amount').focus()}
+function grab(){ /* fields into F */
+  if(!F)return;const f=F;
+  if(f.v==='bet'){f.stake=cents(val('f-stake'));if($('f-name'))f.name=val('f-name').trim();if($('f-target'))f.target=parseInt(val('f-target').replace(/\D/g,''))||0;if($('f-limit')){f.target=cents(val('f-limit'));f.cat=val('f-cat')}}
+  if(f.v==='money'){f.a=cents(val('f-amt'));f.n=val('f-note').trim();f.d=val('f-date')||now()}
+}
+function live(){
+  grab();const f=F;if(!f)return;const say=t=>{const e=$('err');if(e){e.hidden=!t;e.textContent=t||''}};
+  if(f.v==='bet'){const s=add(now(),+f.start),e=add(s,f.days-1),o=sums(),pc=o.free>0?f.stake/o.free:0;
+    $('deal').innerHTML=`<p><b>Keep it:</b> ${esc(cash(f.stake))} comes back ${f.type==='none'||f.type==='under'?nice(add(e,1)):nice(e)}, with ${prize(f.days)*(o.run>=3?2:1)} pearls.</p><p><b>Miss it:</b> ${esc(cash(f.stake))} sinks for ${LOCK} days from the day you miss.</p>`;
+    say(pc>.25&&pc<=1?`That is ${Math.round(pc*100)}% of your free money. Keep back what you need for the next month.`:'')}
+  if(f.v==='money'&&f.t==='out'){extra={id:f.id||'~',k:'tx',t:'out',a:f.a,c:f.c,d:f.d};const hit=all('bet').filter(b=>{const e=extra;extra=null;const was=judge(b).s;extra=e;return was==='on'&&judge(b).s==='lost'});extra=null;
+    say(hit.length?`This sinks your bet: ${hit.map(b=>what(b)+', '+cash(b.stake)).join('; ')}.`:'')}
+}
+let tt;
+function toast(m,undo){const t=$('toast');t.textContent=m;if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{t.hidden=true;undo()};t.append(b)}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?8000:4000)}
+const shut=()=>{const f=F;F=null;$('dlg').close();if(f?.v==='result'){const b=docs.get(f.id);if(b)return put(b.id,{...b,seen:f.s})}render()};
+function submit(){
+  live();const f=F,bad=m=>{$('err').hidden=false;$('err').textContent=m};
+  if(f.v==='bet'){const o=sums(),s=add(now(),+f.start);
+    if(f.type==='tick'&&!f.name)return bad('Write down what you promise to do.');
+    if((f.type==='num'||f.type==='under')&&!f.target)return bad('Set the number to aim for.');
+    if(!f.stake)return bad('Choose how much to put on it.');
+    if(f.stake>o.free)return bad(`You have ${cash(Math.max(0,o.free))} free. Log money you received, or stake less.`);
+    if(f.type==='none'&&+f.start===0&&spent(f.cat,s,s))return bad(`You already logged ${f.cat.toLowerCase()} today. Start tomorrow instead.`);
+    if(f.type==='under'&&spent(f.cat,s,s)>f.target)return bad('You are already over that limit today.');
+    const id=uid('b'),b={k:'bet',id,at:Date.now(),i:f.i,type:f.type,name:f.name,days:+f.days,start:s,stake:f.stake,log:{}};
+    if(f.target)b.target=f.target;if(f.unit)b.unit=f.unit;if(f.cat)b.cat=f.cat;
+    F=null;$('dlg').close();tab='lagoon';put(id,b);toast(`${cash(b.stake)} is on the line`)}
+  else if(f.v==='money'){if(!f.a)return bad('Enter an amount.');const old=f.id&&docs.get(f.id),id=f.id||uid('t');F=null;$('dlg').close();
+    put(id,{k:'tx',id,at:old?.at||Date.now(),t:f.t,a:f.a,c:f.c,n:f.n,d:f.d>now()?now():f.d});toast('Saved',()=>put(id,old||null))}
+  else if(f.v==='log'){const b=docs.get(f.id),n=parseInt(val('f-val').replace(/\D/g,''))||0;F=null;$('dlg').close();put(b.id,{...b,log:{...b.log,[f.d]:n}})}
+  else if(f.v==='quit'){const b=docs.get(f.id);F=null;$('dlg').close();put(b.id,{...b,quit:now()})}
+  else if(f.v==='budget'){const bud={};CATS.forEach((c,i)=>{const v=cents(val('f-b'+i));if(v)bud[c]=v});F=null;$('dlg').close();put('set',{...conf(),bud})}
+  else if(f.v==='settings'){const cur=val('f-cur');F=null;$('dlg').close();put('set',{...conf(),cur})}
+  else shut();
+}
+const ACT={
+tab:e=>{tab=e.dataset.t;render();$('panel').scrollTop=0},
+bet:()=>open_('pick'),money:()=>open_('money',{t:'out',c:CATS[0],a:0,n:''}),budget:()=>open_('budget'),settings:()=>open_('settings'),close:shut,
+pick:e=>{const p=PRE[e.dataset.n];open_('bet',{...p,start:p.type==='none'&&spent(p.cat,now(),now())?1:0,stake:0})},
+chip:e=>{const{g,v}=e.dataset;grab();if(g==='quick')$('f-stake').value=v;else if(g==='moved'){const b=docs.get(F.id);put(b.id,{...b,moved:!b.moved});e.setAttribute('aria-pressed',!b.moved);return}
+  else{F[g]=v;if(g==='t'){F.c=v==='in'?INC[0]:CATS[0];const s=F;return open_('money',s)}}
+  e.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===e));live()},
+edit:e=>open_('money',{...docs.get(e.dataset.id)}),
+del:()=>{const t=docs.get(F.id);F=null;$('dlg').close();put(t.id,null);toast('Entry deleted',()=>put(t.id,t))},
+log:e=>open_('log',{id:e.dataset.id,d:e.dataset.d}),
+tick:e=>{const b=docs.get(e.dataset.id);put(b.id,{...b,log:{...b.log,[e.dataset.d]:1}});if(judge(docs.get(b.id)).s==='on')toast('Day kept',()=>put(b.id,b))},
+ring:e=>{if(sums().pearls<RING)return toast(`A life ring costs ${RING} pearls. It forgives one missed day.`);const b=docs.get(e.dataset.id);put(b.id,{...b,shield:1});toast('One missed day will be forgiven',()=>put(b.id,b))},
+undo:e=>{const b=docs.get(e.dataset.id);if(Date.now()-b.at>6e5)return render(),toast('Ten minutes are up. This bet stands.');put(b.id,null);toast(`${cash(b.stake)} is back with you`)},
+quit:e=>open_('quit',{id:e.dataset.id}),
+moved:e=>{const b=docs.get(e.dataset.id);put(b.id,{...b,moved:!b.moved})},
+show:e=>{if(!docs.get(e.dataset.id))return;tab='lagoon';render();$('b-'+e.dataset.id)?.scrollIntoView({block:'center'})},
+buy:e=>{const k=e.dataset.k,d=docs.get(k);if(!d&&sums().pearls<DECO[k][1])return;put(k,d?{...d,on:!d.on}:{k:'deco',id:k,on:true});if(!d)toast(DECO[k][0]+' joined your lagoon')},
+mon:e=>{const[y,m]=month.split('-').map(Number),n=ymd(new Date(y,m-1+ +e.dataset.n,1)).slice(0,7);if(n<=now().slice(0,7))month=n;render()},
+begin:()=>{const a=cents(val('i-bal'));docs.set('set',{});put('set',{k:'set',id:'set',cur:val('i-cur'),bud:{}});if(a){const id=uid('t');put(id,{k:'tx',id,at:Date.now(),t:'in',a,c:'Other',n:'Starting money',d:now()})}},
+demo:()=>{back={mode,docs};mode='demo';docs=sample();render()},
+leave:()=>{mode=back.mode;docs=back.docs;back=null;tab='lagoon';render()},
+copy:async()=>{try{await navigator.clipboard.writeText(JSON.stringify({v:1,docs:[...docs.values()]}));toast('Copied. Paste it somewhere safe.')}catch{toast('This browser blocked copying.')}},
+restore:()=>{let r;try{r=JSON.parse(val('f-back')).docs.filter(d=>/^[\w-]{1,60}$/.test(d.id)&&['set','tx','bet','deco'].includes(d.k))}catch{}if(!r?.length)return toast('That is not a Treasure dare backup.');F=null;$('dlg').close();r.forEach(d=>put(d.id,d));toast(pl(r.length,'record')+' restored')},
+wipe:e=>{if(!e.dataset.y){e.dataset.y=1;e.textContent='Tap again to erase every bet and entry';return}F=null;$('dlg').close();[...docs.keys()].forEach(k=>put(k,null))}};
+let back=null;
+function sample(){const T=now(),m=new Map(),t0=Date.now()-9e6,A=(k,o)=>m.set(o.id,{k,at:t0,...o});
+  A('set',{id:'set',cur:$('i-cur').value,bud:{'Eating out':400000,Groceries:800000,Transport:300000,Shopping:400000,Fun:250000,Bills:1200000}});
+  [[-26,'in',6500000,'Salary',''],[-24,'out',950000,'Bills','Rent share'],[-12,'out',129000,'Groceries','Weekly shop'],[-9,'out',68000,'Eating out','Dosa with friends'],[-6,'out',145000,'Shopping','Running socks'],[-5,'out',42000,'Transport','Metro card'],[-3,'out',118000,'Groceries','Weekly shop'],[-2,'out',49900,'Fun','Cinema'],[0,'out',22000,'Transport','Auto']].forEach(([d,t,a,c,n],i)=>A('tx',{id:'t'+i,d:add(T,d),t,a,c,n,at:Date.now()+d*864e5}));
+  A('bet',{id:'b1',i:'steps',type:'num',name:'Walk',target:8000,unit:'steps',days:5,start:add(T,-2),stake:50000,log:{[add(T,-2)]:8420,[add(T,-1)]:9105,[T]:5240}});
+  A('bet',{id:'b2',i:'food',type:'none',name:'No eating out',cat:'Eating out',days:7,start:add(T,-3),stake:100000});
+  [['gym','Go to the gym',50000,-22],['alarm','Up by 6 am',100000,-8]].forEach(([i,name,stake,d],n)=>A('bet',{id:'l'+n,i,type:'tick',name,days:3,start:add(T,d-1),stake,res:'lost',on:add(T,d),seen:'lost',moved:!n}));
+  [['book','Read every night',20000,5,-28],['steps','Walk to work',30000,3,-25],['gym','Go to the gym',30000,5,-15],['book','Finish the course',50000,7,-6],['steps','Walk to work',30000,5,-4],['gym','Go to the gym',40000,3,-3]].forEach(([i,name,stake,days,d],n)=>A('bet',{id:'w'+n,i,type:'tick',name,days,start:add(T,d-days+1),stake,res:'won',on:add(T,d),seen:'won'}));
+  A('deco',{id:'boat',on:true});return m}
+
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a&&ACT[a.dataset.act]){ACT[a.dataset.act](a)}else if(e.target===$('dlg'))shut()});
+$('dlg').addEventListener('submit',e=>{e.preventDefault();submit()});
+$('dlg').addEventListener('cancel',e=>{e.preventDefault();shut()});
+$('dlg').addEventListener('input',live);$('find').addEventListener('input',()=>ledger());
+addEventListener('claude:export',e=>e.detail.setRows('#ledger',all('tx').map(t=>({Date:t.d,Type:t.t==='in'?'Received':'Spent',Category:t.c,Note:t.n||'',Amount:cash(t.a)}))));
+let lastDay=now();setInterval(()=>{if(now()!==lastDay){lastDay=now();month=lastDay.slice(0,7);if(!$('dlg').open)render()}},30000);
+
+/* start */
+const zone=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone}catch{return''}})();
+const guess=/Kolkata|Calcutta/.test(zone)?'INR':/Dubai/.test(zone)?'AED':/Riyadh/.test(zone)?'SAR':/London/.test(zone)?'GBP':/Singapore/.test(zone)?'SGD':/^Europe/.test(zone)?'EUR':/^Australia/.test(zone)?'AUD':/^America/.test(zone)?'USD':'INR';
+$('i-cur').innerHTML=Object.entries(CUR).map(([k,l])=>`<option value="${k}" ${k===guess?'selected':''}>${l}</option>`).join('');
+function local(){try{docs=new Map(JSON.parse(localStorage.getItem('treasure-dare')||'[]'))}catch{docs=new Map()}mode='local';render()}
+async function boot(){
+  render();
+  if(!window.claude?.use)return local();
+  const slow=setTimeout(()=>{$('loadmsg').textContent='Still trying to reach your saved lagoon. Check your connection.'},10000);
+  try{
+    const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]),id=await user?.id();
+    if(!db||!id){clearTimeout(slow);return local()}
+    col=db.collection('data/users/'+id);
+    col.onSnapshot(s=>{
+      const m=new Map(s.docs.map(d=>[d.id,d.data()]));sure=!s.metadata.fromCache;
+      if(!sure&&!m.size&&mode==='wait')return;
+      clearTimeout(slow);
+      if(mode==='demo'){back={mode:'db',docs:m};return}
+      docs=m;mode='db';render();
+    },()=>{clearTimeout(slow);sure=false;if(mode==='wait')$('loadmsg').textContent='Your saved lagoon can’t be opened right now. Reload to try again.';else toast('Saving has stopped. Reload the page.')});
+  }catch{clearTimeout(slow);local()}
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>{grab();const vals={};document.querySelectorAll('#dlg input,#dlg select,#dlg textarea,#i-bal,#i-cur,#find').forEach(e=>vals[e.id]=e.value);return{tab,month,F,vals,demo:mode==='demo'}});
+function start(s={}){
+  if(s?.tab){tab=s.tab;month=s.month||month}
+  const again=()=>{if(s?.demo&&mode!=='demo')ACT.demo();if(s?.F&&s.F.v!=='result')try{open_(s.F.v,s.F)}catch{F=null}for(const k in s?.vals||{})if($(k))$(k).value=s.vals[k];if(F)live();ledger()};
+  boot();if(s?.vals){let n=0;const w=setInterval(()=>{if(mode!=='wait'){clearInterval(w);again()}else if(++n>300)clearInterval(w)},200)}
+}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
