@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Treasure lagoon</title>
-<meta name="claude:search" content="A daily money tracking game. A person logs spending and income, keeps a check-in streak, opens a daily treasure chest and does small quests such as staying under today's share. Each budget is a chest that sinks into an illustrated lagoon as it is spent. Money can also be marked as locked until a date. Pearls buy animals and boats. Also called a gamified budget tracker or expense tracker game.">
+<meta name="claude:search" content="A daily money tracking game. A person logs spending and income, keeps a check-in streak, opens a daily treasure chest and does small quests such as staying under today's share. Each budget is a chest that sinks into an illustrated lagoon as it is spent. Savings goals are islands that a boat sails towards as money is set aside, and money can be marked as locked until a date. Pearls buy animals and boats. Also called a gamified budget tracker or expense tracker game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap">
 <style>
@@ -57,7 +57,7 @@ button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2
 .list>li,.list>button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 0;border-bottom:2px solid var(--zone);text-align:start}
 .list>button{background:none;border-radius:0;font:inherit;width:100%}
 .list b{font-weight:800;overflow-wrap:anywhere}.list .amt{font-weight:800;text-align:end;white-space:nowrap}.in{color:var(--teal)}.bad{color:var(--bad)}
-nav{position:fixed;inset:auto 0 0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:2px solid var(--line)}
+nav{position:fixed;inset:auto 0 0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:2px solid var(--line)}
 nav button{min-height:54px;background:none;display:grid;place-items:center;gap:2px;font-size:15px;padding:4px}
 nav button[aria-current=page]{background:light-dark(#05485d,#6fdcdc);color:light-dark(#fff,#06222d)}
 #shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
@@ -66,6 +66,7 @@ nav button[aria-current=page]{background:light-dark(#05485d,#6fdcdc);color:light
 #week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-weight:800;font-size:14px}#week i{display:grid;place-items:center;aspect-ratio:1;max-height:56px;width:100%;margin-bottom:4px;border-radius:14px;background:var(--zone);border:3px solid transparent;font-style:normal}#week .ok{background:var(--gold);color:#3d2600}#week .ring{background:var(--hot);color:#fff}#week .now{border-color:var(--ink)}#week svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
 #quests>li{grid-template-columns:44px minmax(0,1fr) auto;gap:12px}.tk{width:40px;height:40px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center}.tk.ok{background:var(--teal);border-color:var(--teal);color:var(--bg)}.tk.no{border-color:var(--hot);color:var(--bad)}.tk svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
 .pay{display:grid;width:100%;gap:6px}.pay div{display:flex;justify-content:space-between;gap:12px;background:var(--zone);border-radius:12px;padding:8px 14px;text-align:start}
+.card button:not(.go,.coin,.link){background:var(--bg)}#goals .big{font-size:30px}.sail{position:relative;height:18px;border-radius:9px;background:var(--bg);overflow:hidden}.sail i{display:block;height:100%;background:var(--teal);border-radius:9px}.sail u{position:absolute;top:0;bottom:0;width:3px;background:var(--zone)}
 /* fields */
 label,.lab{display:grid;gap:5px;font-weight:800;font-size:15px}
 input,select,textarea{width:100%;min-height:48px;padding:8px 14px;border:2px solid var(--line);border-radius:14px;background:var(--bg);font-family:Nunito,sans-serif;font-weight:700}
@@ -102,7 +103,7 @@ nav{position:sticky;top:0;bottom:auto;order:-1;border:0;border-bottom:2px solid 
 <linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop style="stop-color:var(--sea1)"/><stop offset="1" style="stop-color:var(--sea2)"/></linearGradient>
 </defs>
 <rect x="-2000" y="-2000" width="5000" height="2001" style="fill:var(--sky1)"/><rect x="-2000" width="5000" height="264" fill="url(#gs)"/>
-<circle cx="475" cy="150" r="46" style="fill:var(--sun)"/>
+<circle cx="382" cy="140" r="42" style="fill:var(--sun)"/>
 <g style="fill:var(--cloud)" opacity=".85"><path d="M330 126a18 18 0 0 1 22-20 26 26 0 0 1 48 2 16 16 0 0 1 14 18z"/><path d="M640 170a18 18 0 0 1 22-20 26 26 0 0 1 48 2 16 16 0 0 1 14 18zM-260 130a18 18 0 0 1 22-20 26 26 0 0 1 48 2 16 16 0 0 1 14 18z"/></g>
 <path d="M430 262c30-30 46-42 70-42s34 20 52 22 34 8 48 20zM760 262c40-46 70-54 110-54s80 24 120 54z" style="fill:var(--far)"/>
 <g id="sky"></g>
@@ -113,8 +114,8 @@ nav{position:sticky;top:0;bottom:auto;order:-1;border:0;border-bottom:2px solid 
 <path d="M-2000 250H300C250 292 176 300 146 380 122 450 138 560 60 620V2600H-2000z" style="fill:var(--rock)"/>
 <path d="M-2000 262H280C230 296 150 300 116 384 96 440 80 500 0 520L-2000 540z" style="fill:var(--sand2)" opacity=".6"/>
 <path d="M-2000 604H20C160 590 330 612 420 604S560 590 640 602 900 610 3000 600V2600H-2000z" style="fill:var(--rock2)"/>
-<g stroke="#fff" stroke-opacity=".34" stroke-width="2" stroke-dasharray="3 11"><path d="M136 420H2600M112 555H2600"/></g>
-<g style="fill:light-dark(#2b1500,#fff)"><text class="t2" x="12" y="427" style="text-anchor:start;fill:inherit">Half spent</text><text class="t2" x="12" y="562" style="text-anchor:start;fill:inherit">All spent</text></g>
+<g stroke="#fff" stroke-opacity=".34" stroke-width="2" stroke-dasharray="3 11"><path d="M136 429H2600M112 551H2600"/></g>
+<g style="fill:light-dark(#2b1500,#fff)"><text class="t2" x="12" y="436" style="text-anchor:start;fill:inherit">Half spent</text><text class="t2" x="12" y="558" style="text-anchor:start;fill:inherit">All spent</text></g>
 <path d="M-2000 196C-600 180-140 196 20 196 150 196 250 214 325 262H-2000z" style="fill:var(--sand)"/>
 <path d="M-2000 262H325C280 244 230 236 180 238 80 242-300 240-2000 246z" style="fill:var(--sand2)" opacity=".6"/>
 <g id="buried"></g><g id="beach"></g><g id="active"></g>
@@ -152,8 +153,12 @@ nav{position:sticky;top:0;bottom:auto;order:-1;border:0;border-bottom:2px solid 
 <div class="card" id="allow"></div></section>
 <button class="coin" data-act="money">Log money</button>
 <section><div class="row sp"><h2>Your chests</h2><button data-act="budget">Set budgets</button></div><div id="cats" style="display:grid;gap:14px"></div></section>
-<section><div class="row sp"><h2>Locked away</h2><button data-act="lock">Lock some money</button></div><p class="mute">Leaves your balance here until the day you pick. Your bank can still pay it out, so for a real lock use a fixed deposit or a separate account.</p><ul class="list" id="locks"></ul></section>
 <section><h2>Entries</h2><input id="find" type="search" placeholder="Search notes and categories" aria-label="Search entries"><div class="list" id="ledger"></div></section>
+</div>
+<div class="tab" id="t-goals" hidden>
+<section><div class="row sp"><h2>Savings goals</h2><button data-act="goal">New goal</button></div><div id="goals" style="display:grid;gap:14px"></div></section>
+<section><div class="row sp"><h2>Locked away</h2><button data-act="lock">Lock some money</button></div><p class="mute">Leaves your balance here until the day you pick. Your bank can still pay it out, so for a real lock use a fixed deposit or a separate account.</p><ul class="list" id="locks"></ul></section>
+<section id="donebox"><h2>Islands reached</h2><ul class="list" id="done"></ul></section>
 </div>
 <div class="tab" id="t-prizes" hidden>
 <section><div class="card" id="rank"></div></section>
@@ -161,7 +166,7 @@ nav{position:sticky;top:0;bottom:auto;order:-1;border:0;border-bottom:2px solid 
 <section><h2>Badges</h2><ul class="list" id="hist"></ul></section>
 </div>
 </div>
-<nav id="nav" hidden aria-label="Main"><button data-act="tab" data-t="today">Today</button><button data-act="tab" data-t="money">Money</button><button data-act="tab" data-t="prizes">Prizes</button></nav>
+<nav id="nav" hidden aria-label="Main"><button data-act="tab" data-t="today">Today</button><button data-act="tab" data-t="money">Money</button><button data-act="tab" data-t="goals">Goals</button><button data-act="tab" data-t="prizes">Prizes</button></nav>
 </div>
 </div>
 <dialog id="dlg" aria-labelledby="dt"></dialog>
@@ -169,7 +174,7 @@ nav{position:sticky;top:0;bottom:auto;order:-1;border:0;border-bottom:2px solid 
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const RING=60,WEEK=30,TREATS=['Eating out','Shopping','Fun'],SPLIT={'Eating out':12,Groceries:26,Transport:10,Shopping:8,Fun:8,Bills:26,Health:5,Other:5},CATS=['Eating out','Groceries','Transport','Shopping','Fun','Bills','Health','Other'],INC=['Salary','Freelance','Gift','Other'];
+const RING=60,MILES=[[25,10],[50,15],[75,20],[100,50]],WEEK=30,TREATS=['Eating out','Shopping','Fun'],SPLIT={'Eating out':12,Groceries:26,Transport:10,Shopping:8,Fun:8,Bills:26,Health:5,Other:5},CATS=['Eating out','Groceries','Transport','Shopping','Fun','Bills','Health','Other'],INC=['Salary','Freelance','Gift','Other'];
 const CUR={INR:'₹ Rupee',AED:'AED Dirham',USD:'$ US dollar',EUR:'€ Euro',GBP:'£ Pound',SAR:'SAR Riyal',SGD:'S$ Singapore dollar',CAD:'CA$ Canadian dollar',AUD:'A$ Australian dollar'};
 const TICK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5L19 7"/></svg>',CROSS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
 const DECO={boat:['Sailing boat',40],parrot:['Parrot',60],turtle:['Sea turtle',80],light:['Lighthouse',120],balloon:['Hot-air balloon',160],whale:['Whale',240]};
@@ -204,7 +209,7 @@ const dim=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
 const share=d=>{const m=d.slice(0,7),tot=DAILY.reduce((s,c)=>s+(conf().bud?.[c]||0),0);if(!tot)return 0;
   const before=d>m+'-01'?spent(DAILY,m+'-01',add(d,-1)):0;return Math.max(0,tot-before)/(dim(m)-+d.slice(8)+1)};
 const daily=()=>{ /* date -> how it was kept */
-  const m=new Map();for(const r of all('ring'))m.set(r.d,'ring');for(const d of all('day'))if(d.zero)m.set(d.d,'ok');for(const t of all('tx'))m.set(ymd(new Date(t.at)),'ok');return m};
+  const m=new Map();for(const r of all('ring'))m.set(r.d,'ring');for(const d of all('day'))if(d.zero)m.set(d.d,'ok');for(const t of all('tx'))m.set(ymd(new Date(t.at)),'ok');for(const x of all('save'))if(x.a>0)m.set(ymd(new Date(x.at)),'ok');return m};
 const streak=(m,d)=>{let n=0;while(m.has(d)){n++;d=add(d,-1)}return n};
 /* what the daily chest pays. It also settles the last day played, so results are final */
 function payout(m){
@@ -215,18 +220,23 @@ function payout(m){
   if(p){const w=p===add(T,-1)?'yesterday':nice(p),sh=share(p);
     if(sh&&spent(DAILY,p,p)<=sh)L.push([`Under your share ${w}`,10]);
     if(!spent(TREATS,p,p))L.push([`No treats ${w}`,5]);
+    if(all('save').some(x=>x.a>0&&x.d===p))L.push([`Saved towards a goal ${w}`,5]);
     const pm=p.slice(0,7);if(pm<T.slice(0,7)){const n=CATS.filter(c=>conf().bud?.[c]&&spent([c],pm+'-01',pm+'-'+dim(pm))<=conf().bud[c]).length;if(n)L.push([`${pl(n,'chest')} still afloat at month end`,20*n])}}
   return L;
 }
+const need=(g,rest)=>Math.ceil(rest/Math.max(1,gap(now(),g.by)/7)/100)*100;
 function sums(){
   const o={free:0},T=now(),m=o.m=daily();
   for(const t of all('tx'))o.free+=t.t==='in'?t.a:-t.a;
   o.free+=docs.get('set0')?.a||0;
+  o.goals=all('goal').filter(g=>!g.gone).sort((a,b)=>a.at-b.at).map(g=>{const h=all('save').filter(x=>x.g===g.id).sort((a,b)=>b.at-a.at);return{...g,h,have:h.reduce((s,x)=>s+x.a,0),last:h[0]?.at||0}});
+  for(const g of o.goals)o.free-=g.have; /* set aside, or already used for a finished goal */
+  o.going=o.goals.filter(g=>!g.done);o.goal=[...o.going].sort((a,b)=>b.last-a.last)[0];o.saved=all('save').some(x=>x.a>0&&x.d===T);
   o.locks=all('lock').filter(l=>!l.opened&&l.up>T).sort((a,b)=>a.up<b.up?-1:1);o.locked=o.locks.reduce((s,l)=>s+l.a,0);o.free-=o.locked;
   o.in=m.get(T)==='ok';o.run=streak(m,o.in?T:add(T,-1));o.open=docs.get('d'+T)?.pay;
   o.best=0;for(const d of m.keys())if(!m.has(add(d,1)))o.best=Math.max(o.best,streak(m,d));
   o.lost=!m.has(add(T,-1))&&m.has(add(T,-2))?streak(m,add(T,-2)):0;
-  o.earned=all('day').reduce((s,d)=>s+(d.pay||0),0);
+  o.earned=[...all('day'),...all('goal')].reduce((s,d)=>s+(d.pay||0),0);
   o.pearls=Math.max(0,o.earned-RING*all('ring').length-all('deco').reduce((s,d)=>s+(DECO[d.id]?.[1]||0),0));
   o.lv=1;while(25*o.lv*(o.lv+1)<=o.earned)o.lv++;
   const mo=T.slice(0,7);o.bud=CATS.map(c=>{const b=conf().bud?.[c]||0,s=spent([c],mo+'-01',mo+'-'+dim(mo));return{c,b,s}});
@@ -246,16 +256,23 @@ balloon:'<g class="bob"><path d="M0 0c-30-22-42-38-42-60a42 42 0 0 1 84 0C42-38 
 whale:'<path d="M-62 0C-62-40-20-52 14-46 40-42 52-24 60-22q10-10 8-24 16 2 16 18 12-4 18 8-14 14-28 12C60 14 30 24-6 22-42 22-62 16-62 0z" fill="#2b6f9e"/><path d="M-60 6C-30 20 20 18 50 2 40 16 20 24-6 22-40 22-56 16-60 6z" fill="#cfe9ee"/><circle cx="-38" cy="-8" r="4" fill="#fff"/><circle cx="-38" cy="-8" r="2" fill="#07313f"/><path d="M-14-50q-2-18-16-20M-14-50q2-18 16-20" stroke="#dff5f5" stroke-width="5" fill="none" stroke-linecap="round"/>'};
 const at=(k,x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})">${ART[k]}</g>`;
 const crab='<g transform="translate(262 238)"><g fill="none" stroke="#b32714" stroke-width="4" stroke-linecap="round"><path d="M-14-4-24 4M14-4 24 4M-12-10-26-6M12-10l14 4"/></g><path d="M-18-12c-14-4-16-18-8-24l4 10 6-8c4 10 2 16-2 22zM18-12c14-4 16-18 8-24l-4 10-6-8c-4 10-2 16 2 22z" fill="#ff6a4d"/><ellipse cy="-10" rx="19" ry="13" fill="#ff6a4d"/><path d="M-17-6q17 14 34 0-5 9-17 9t-17-9z" fill="#b32714"/><circle cx="-6" cy="-20" r="5" fill="#fff"/><circle cx="6" cy="-20" r="5" fill="#fff"/><circle cx="-5" cy="-20" r="2.500" fill="#07313f"/><circle cx="7" cy="-20" r="2.500" fill="#07313f"/></g>';
+const RAFT='<g class="bob"><rect x="-3" y="-66" width="6" height="60" fill="#7f3d1d"/><path d="M5-64q34 20 34 46H5z" fill="#fff"/><path d="M12-46q18 0 24 10l3 10H8z" fill="#ff6a4d"/><rect x="-42" y="-10" width="84" height="14" rx="7" fill="#c4713a"/><rect x="-38" y="0" width="76" height="8" rx="4" fill="#7f3d1d"/></g>';
+/* the boat sails from the beach to the goal's island */
+function voyage(g,own){
+  if(!g)return own?at('boat',430,258,.8):'';
+  const f=Math.min(1,g.have/g.t),n=g.n.length>14?g.n.slice(0,13)+'…':g.n,x=352+f*118;
+  return`<g data-act="tab" data-t="goals"><path d="M352 262H470" stroke="#fff" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/><path d="M478 262c14-22 34-32 60-32s48 12 64 32z" style="fill:var(--sand)"/><path d="M478 262c30-10 90-10 124 0z" style="fill:var(--sand2)"/>${palm(556,236,.42)}<rect x="520" y="184" width="4" height="52" fill="#7f3d1d"/><path d="M524 185l28 9-28 10z" fill="#d93a26"/><g style="fill:light-dark(#07313f,#fff)"><text class="t2" x="594" y="136" style="text-anchor:end;fill:inherit">${esc(n)}</text><text x="594" y="161" style="text-anchor:end;fill:inherit">${Math.floor(f*100)}%</text></g><g transform="translate(${x} 260) scale(.62)">${own?ART.boat:RAFT}</g></g>`;
+}
 function scene(o){
   const has=k=>docs.get(k)?.on;
   $('sky').innerHTML=has('balloon')?at('balloon',330,150,.7):'';
-  $('surf').innerHTML=(has('light')?at('light',572,262,.75):'')+(has('boat')?at('boat',430,258,.8):'')+(has('whale')?at('whale',760,470,1)+at('whale',500,500,.55):'')+(has('turtle')?at('turtle',210,500,.7):'');
-  $('beach').innerHTML=palm(-8,216,.86)+palm(-190,214,1.2)+palm(-420,212,1.1)+(has('parrot')?at('parrot',38,206,.75):'')+crab;
+  $('surf').innerHTML=(has('light')?'':'')+voyage(o.goal,has('boat'))+(has('whale')?at('whale',760,470,1)+at('whale',500,500,.55):'')+(has('turtle')?at('turtle',210,500,.7):'');
+  $('beach').innerHTML=(has('light')?at('light',226,216,.6):'')+palm(-8,216,.86)+palm(-190,214,1.2)+palm(-420,212,1.1)+(has('parrot')?at('parrot',38,206,.75):'')+crab;
   $('buried').innerHTML=o.locked?`<g data-act="tab" data-t="money"><ellipse cx="60" cy="326" rx="58" ry="40" style="fill:var(--rock2)"/>${chest(60,350,.8,'lock')}<text x="60" y="384" style="fill:light-dark(#2b1500,#fff)">${esc(cash(o.locked))}</text></g>`:'';
   const ready=o.in&&!o.open;
   $('active').innerHTML=`<g data-act="chest">${ready?'<circle cx="145" cy="188" r="66" fill="#fff" opacity=".45"/><g class="bob">':'<g>'}${chest(145,226,1.12,o.open?'pearl':'shut')}</g><text x="145" y="250" style="fill:#4a2600">${o.open?'Opened today':ready?'Open me':'Today’s chest'}</text></g>`;
   const L=o.bud.filter(x=>x.b&&x.c!=='Bills').sort((a,b)=>b.b-a.b).slice(0,4).sort((a,b)=>a.s/a.b-b.s/b.b),X=[540,434,328,216];
-  $('sunk').innerHTML=L.map(({c,b,s},i)=>{const f=Math.min(1,s/b),y=300+f*240,over=s>b;return`<g data-act="tab" data-t="money"><g class="bob" style="animation-delay:-${i}s">${chest(X[i],y,.8,over?'lock':'open')}</g><text class="t2" x="${X[i]}" y="${y+22}">${esc(c)}</text><text x="${X[i]}" y="${y+46}" style="fill:${over?'#ffb3a3':'#ffe08a'}">${over?'−':''}${esc(cash(Math.abs(Math.round((b-s)/100)*100)))}</text></g>`}).join('');
+  $('sunk').innerHTML=L.map(({c,b,s},i)=>{const f=Math.min(1,s/b),y=320+f*220,over=s>b;return`<g data-act="tab" data-t="money"><g class="bob" style="animation-delay:-${i}s">${chest(X[i],y,.8,over?'lock':'open')}</g><text class="t2" x="${X[i]}" y="${y+22}">${esc(c)}</text><text x="${X[i]}" y="${y+46}" style="fill:${over?'#ffb3a3':'#ffe08a'}">${over?'−':''}${esc(cash(Math.abs(Math.round((b-s)/100)*100)))}</text></g>`}).join('');
   $('octo').style.display=L.length>3&&L[0].s/L[0].b>.6?'none':'';
   $('wt').textContent='Treasure lagoon. '+L.map(x=>`${x.c}: ${Math.round(x.s/x.b*100)}% spent`).join(', ');
 }
@@ -281,7 +298,8 @@ function render(){
   $('ringbox').hidden=!(o.lost>1);$('ringbox').innerHTML=`<p>You missed yesterday. A life ring saves your ${o.lost}-day streak.</p><button data-act="ring" ${o.pearls<RING?'disabled':''}>Throw a life ring, ${RING} pearls</button>`;
   const Q=[[o.in?'ok':'','Check in',o.in?'Done. See you tomorrow.':'Log something, or tap Nothing spent today.','Opens the chest'],
     ...(o.share||B.length?[[o.today>o.share?'no':o.in?'ok':'',`Stay under ${cash(floor(o.share))}`,o.today>o.share?`${cash(o.today)} spent, bills not counted. Tomorrow resets.`:`${cash(o.today)} spent so far, bills not counted`,'10 pearls tomorrow']]:[]),
-    [o.treat?'no':o.in?'ok':'','No treats today',o.treat?`${cash(o.treat)} on treats today`:'Skip eating out, shopping and fun','5 pearls tomorrow']];
+    [o.treat?'no':o.in?'ok':'','No treats today',o.treat?`${cash(o.treat)} on treats today`:'Skip eating out, shopping and fun','5 pearls tomorrow'],
+    ...(o.goal?[[o.saved?'ok':'',`Save for ${o.goal.n}`,o.saved?'Your boat moved today.':'Any amount moves the boat.','5 pearls tomorrow']]:[])];
   $('quests').innerHTML=Q.map(([s,t,x,p])=>`<li><span class="tk ${s}">${s==='ok'?TICK:s==='no'?CROSS:''}</span><div><b>${esc(t)}</b><div class="mute">${esc(x)}</div></div><span class="mute" style="text-align:end;max-width:84px">${p}</span></li>`).join('');
   /* money */
   const a=month+'-01',z=month+'-'+dim(month),cur=month===T.slice(0,7),bud=conf().bud||{},tot=Object.values(bud).reduce((s,x)=>s+x,0);
@@ -289,6 +307,11 @@ function render(){
   $('mname').textContent=D(a).toLocaleDateString(undefined,{month:'long',year:'numeric'});$('mnext').disabled=cur;
   $('allow').innerHTML=`<div><p>Spent${tot?' of '+esc(cash(tot)):''}</p><b class="big ${tot&&sp>tot?'bad':''}" style="font-size:42px">${esc(cash(sp))}</b></div>${tot?`<div class="bar"><i class="${sp>tot?'over':''}" style="width:${Math.min(100,sp/tot*100)}%"></i></div>`:''}<p>Received <b>${esc(cash(inc))}</b></p>`;
   $('cats').innerHTML=CATS.map(c=>({c,s:spent([c],a,z),b:bud[c]||0})).filter(x=>x.s||x.b).sort((x,y)=>y.s-x.s).map(({c,s,b},_,L)=>`<div><div class="row sp"><b>${c}</b><span class="${b&&s>b?'bad':''}">${esc(cash(s))}${b?' of '+esc(cash(b)):''}</span></div><div class="bar" style="background:var(--zone)"><i class="${b&&s>b?'over':''}" style="width:${Math.min(100,s/(b||L[0].s||1)*100)}%"></i></div></div>`).join('')||'<p class="mute">Nothing spent this month yet.</p>';
+  $('goals').innerHTML=o.going.map(g=>{const f=Math.min(1,Math.max(0,g.have/g.t)),rest=g.t-g.have,dl=g.by?gap(T,g.by):0,next=MILES.find(m=>m[0]>(g.ms||0)),full=rest<=0;
+    const plan=full?'You made it. The money is ready.':!g.by?`${cash(rest)} to go.`:dl<=0?`${cash(rest)} to go. The date has passed, so pick a new one.`:`${cash(rest)} to go. Save ${cash(need(g,rest))} a week to get there by ${D(g.by).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}.`;
+    return`<article class="card"><div class="row sp" style="flex-wrap:nowrap"><h3>${esc(g.n)}</h3><b>${Math.floor(f*100)}%</b></div><p><span class="big">${esc(cash(g.have))}</span> of ${esc(cash(g.t))}</p><div class="sail" role="img" aria-label="${Math.floor(f*100)}% saved"><i style="width:${f*100}%"></i>${[25,50,75].map(x=>`<u style="left:${x}%"></u>`).join('')}</div><p>${esc(plan)}${next&&!full?` <span class="mute">${next[1]} pearls at ${next[0]}%.</span>`:''}</p>
+    <div class="row">${full?`<button class="go" data-act="bought" data-id="${esc(g.id)}">I used it for this</button>`:`<button class="coin" data-act="save" data-id="${esc(g.id)}">Add money</button>`}<button data-act="goal" data-id="${esc(g.id)}">Edit</button>${g.have>0?`<button data-act="take" data-id="${esc(g.id)}">Take out</button>`:''}</div></article>`}).join('')||'<div class="card"><p>Pick something worth saving for, like a trip, a new lens or a safety fund. It becomes an island, and your boat sails closer every time you put money aside.</p><button class="coin" data-act="goal">Set my first goal</button></div>';
+  const dn=o.goals.filter(g=>g.done);$('donebox').hidden=!dn.length;$('done').innerHTML=dn.map(g=>`<li><b>${esc(g.n)}</b><span class="amt in">${esc(cash(g.have))}</span><span class="mute">Reached ${nice(g.done)}</span></li>`).join('');
   $('locks').innerHTML=o.locks.map(l=>`<li><b>${esc(l.n||'Locked chest')}</b><span class="amt">${esc(cash(l.a))}</span><span class="mute">Opens ${nice(l.up)}, ${pl(Math.round((D(l.up)-D(T))/864e5),'day')} left</span><button class="link" data-act="early" data-id="${esc(l.id)}">Open early</button></li>`).join('');
   ledger(tx);
   /* prizes */
@@ -296,8 +319,8 @@ function render(){
   $('rank').innerHTML=`<div class="row sp"><h2>${RANKS[Math.min(o.lv,RANKS.length)-1]}</h2><span class="big">Level ${o.lv}</span></div><div class="bar"><i style="width:${(o.earned-lo)/(hi-lo)*100}%"></i></div><p>${hi-o.earned} more pearls to level ${o.lv+1}</p><p>Longest streak: <b>${pl(o.best,'day')}</b></p>`;
   $('shop').innerHTML=Object.entries(DECO).map(([k,[n,p]])=>{const d=docs.get(k);return`<div><svg viewBox="-80 -125 160 160" aria-hidden="true"><g transform="scale(${k==='light'||k==='balloon'?.95:1})">${ART[k]}</g></svg><b>${n}</b><button data-act="buy" data-k="${k}" ${!d&&o.pearls<p?'disabled':''}>${d?d.on?'Hide':'Show':p+' pearls'}</button></div>`}).join('');
   const n=all('tx').length;
-  $('hist').innerHTML=[['First coin','Log your first entry',n,1],['Full week','Reach a 7-day streak',o.best,7],['Full month','Reach a 30-day streak',o.best,30],['Bookkeeper','Log 100 entries',n,100],['Pearl hoard','Earn 500 pearls',o.earned,500]].map(([t,x,v,g])=>`<li><b>${t}</b><span class="amt ${v>=g?'in':''}">${v>=g?'Earned':num(v)+' / '+num(g)}</span><span class="mute">${x}</span></li>`).join('');
-  for(const t of['today','money','prizes'])$('t-'+t).hidden=t!==tab;
+  $('hist').innerHTML=[['First coin','Log your first entry',n,1],['Full week','Reach a 7-day streak',o.best,7],['Full month','Reach a 30-day streak',o.best,30],['Island reached','Finish a savings goal',Math.max(0,...o.goals.map(g=>g.ms===100||g.done?1:0)),1],['Bookkeeper','Log 100 entries',n,100],['Pearl hoard','Earn 500 pearls',o.earned,500]].map(([t,x,v,g])=>`<li><b>${t}</b><span class="amt ${v>=g?'in':''}">${v>=g?'Earned':num(v)+' / '+num(g)}</span><span class="mute">${x}</span></li>`).join('');
+  for(const t of['today','money','goals','prizes'])$('t-'+t).hidden=t!==tab;
   document.querySelectorAll('nav button').forEach(e=>e.dataset.t===tab?e.setAttribute('aria-current','page'):e.removeAttribute('aria-current'));
 }
 let shown=[];
@@ -310,13 +333,17 @@ const again=()=>{const s=new Set();return outs().filter(t=>t.c!=='Bills').sort((
 const val=i=>$(i)?.value??'';
 const VIEW={
 money:f=>head(f.id?'Edit entry':'Log money')+(again().length&&!f.id&&f.t==='out'?`<div class="lab">Same as before?<div class="chips">${again().map(t=>`<button type="button" data-act="same" data-id="${esc(t.id)}">${esc(t.n||t.c)}, ${esc(cash(t.a))}</button>`).join('')}</div></div>`:'')+chips('t',[['out','Spent'],['in','Received']],f.t)+`<label>Amount<input id="f-amt" class="amount" inputmode="decimal" placeholder="0" value="${f.a?f.a/100:''}" autocomplete="off"></label><div class="lab">Category${chips('c',(f.t==='in'?INC:CATS).map(c=>[c,c]),f.c)}</div><div class="two"><label>Note<input id="f-note" maxlength="80" value="${esc(f.n)}" autocomplete="off"></label><label>Date<input id="f-date" type="date" max="${now()}" value="${esc(f.d||now())}"></label></div><p class="warn" id="err" hidden></p><button class="coin">Save</button>${f.id?'<button type="button" class="link" data-act="del">Delete this entry</button>':''}`,
+goal:f=>head(f.id?'Edit goal':'New savings goal')+`<label>What are you saving for?<input id="f-gname" maxlength="40" value="${esc(f.n)}" placeholder="Trip to Goa" autocomplete="off"></label><label>How much do you need?<input id="f-gamt" class="amount" inputmode="decimal" placeholder="0" value="${f.t?f.t/100:''}" autocomplete="off"></label><label>By when? You can leave this empty<input id="f-gby" type="date" min="${add(now(),1)}" value="${esc(f.by||'')}"></label><p class="warn" id="err" hidden></p><button class="coin">${f.id?'Save':'Set the goal'}</button>${f.h?.length?`<details><summary>Money moved so far</summary><ul class="list">${f.h.map(x=>`<li><b>${x.a<0?'−':'+'}${esc(cash(Math.abs(x.a)))}</b><span class="mute">${nice(x.d)}</span></li>`).join('')}</ul></details>`:''}${f.id?'<button type="button" class="link" data-act="drop">Delete this goal</button>':''}`,
+save:f=>{const g=sums().goals.find(g=>g.id===f.id),rest=g.t-g.have,free=Math.max(0,sums().free),w=g.by&&gap(now(),g.by)>0?Math.min(rest,need(g,rest)):0,L=[...(w&&w<rest?[[w/100,`This week’s share, ${cash(w)}`]]:[]),[rest/100,`All the rest, ${cash(rest)}`]].filter(x=>x[0]*100<=free);
+  return head(`Save for ${g.n}`)+`<label>Amount<input id="f-samt" class="amount" inputmode="decimal" placeholder="0" autocomplete="off"></label>${L.length?chips('fill',L,''):''}<p class="mute">Your balance is ${esc(cash(free))}. This sets money aside in the game. Move it to a savings account too if you want it out of reach.</p><p class="warn" id="err" hidden></p><button class="coin">Set it aside</button>`},
+take:f=>{const g=sums().goals.find(g=>g.id===f.id);return head(`Take from ${g.n}`)+`<label>Amount<input id="f-samt" class="amount" inputmode="decimal" placeholder="0" autocomplete="off"></label>${chips('fill',[[g.have/100,`All of it, ${cash(g.have)}`]],'')}<p class="mute">It goes back to your balance. You keep the pearls you earned.</p><p class="warn" id="err" hidden></p><button class="coin">Take it out</button>`},
 lock:f=>head('Lock some money')+`<label>Amount<input id="f-lamt" class="amount" inputmode="decimal" placeholder="0" autocomplete="off"></label><label>What is it for?<input id="f-lname" maxlength="60" autocomplete="off"></label><div class="lab">Lock it for${chips('days',[[7,'1 week'],[30,'30 days'],[90,'90 days'],[180,'6 months']],f.days)}</div><p class="warn" id="err" hidden></p><button class="coin">Lock it</button>`,
 budget:()=>head('Monthly budgets')+`<div class="two">${CATS.map((c,i)=>`<label>${c}<input id="f-b${i}" inputmode="decimal" placeholder="0" value="${conf().bud?.[c]?conf().bud[c]/100:''}" autocomplete="off"></label>`).join('')}</div><button class="coin">Save budgets</button>`,
-chest:f=>`<div class="res" style="display:grid;gap:14px"><svg viewBox="-100 -120 200 130">${chest(0,0,1.15,'pearl')}<g fill="#bfe6ea" stroke="#0a7580" stroke-width="2">${[-78,-52,-24,8,36,62,84].map((x,i)=>`<circle class="pop" style="animation-delay:${i*.07}s;transform-box:fill-box" cx="${x}" cy="${-70-(i*37%44)}" r="${7+i%3*2}"/>`).join('')}</g></svg><h2 id="dt">${f.L.reduce((s,x)=>s+x[1],0)} pearls</h2><div class="pay">${f.L.map(([l,n])=>`<div><span>${esc(l)}</span><b>+${n}</b></div>`).join('')}</div><p class="mute">Come back tomorrow for the next one.</p></div><button class="coin">Collect</button>`,
+chest:f=>`<div class="res" style="display:grid;gap:14px"><svg viewBox="-100 -120 200 130">${chest(0,0,1.15,'pearl')}<g fill="#bfe6ea" stroke="#0a7580" stroke-width="2">${[-78,-52,-24,8,36,62,84].map((x,i)=>`<circle class="pop" style="animation-delay:${i*.07}s;transform-box:fill-box" cx="${x}" cy="${-70-(i*37%44)}" r="${7+i%3*2}"/>`).join('')}</g></svg><h2 id="dt">${f.title?esc(f.title):f.L.reduce((s,x)=>s+x[1],0)+' pearls'}</h2><div class="pay">${f.L.map(([l,n])=>`<div><span>${esc(l)}</span><b>+${n}</b></div>`).join('')}</div><p class="mute">${esc(f.foot||'Come back tomorrow for the next one.')}</p></div><button class="coin">Collect</button>`,
 settings:()=>head('Settings')+`<label>Currency<select id="f-cur">${Object.entries(CUR).map(([k,l])=>`<option value="${k}" ${k===conf().cur?'selected':''}>${l}</option>`).join('')}</select></label><button class="coin">Save</button>
 <p class="mute">This game keeps score of what you type in. It never connects to your bank.</p>
 <details><summary>Backup and restore</summary><div style="display:grid;gap:10px;padding-top:10px"><button type="button" data-act="copy">Copy my data</button><label>Paste a backup<textarea id="f-back" rows="3"></textarea></label><button type="button" data-act="restore">Restore it</button></div></details><button type="button" class="link" data-act="wipe">Erase everything</button>`};
-function open_(v,f={}){F={...f,v};const d=$('dlg');d.innerHTML=`<form novalidate>${VIEW[v](F)}</form>`;if(!d.open)d.showModal();d.scrollTop=0;live();if(v==='money'||v==='log')d.querySelector('.amount').focus()}
+function open_(v,f={}){F={...f,v};const d=$('dlg');d.innerHTML=`<form novalidate>${VIEW[v](F)}</form>`;if(!d.open)d.showModal();d.scrollTop=0;live();if(v==='money'||v==='save'||v==='take')d.querySelector('.amount').focus()}
 function grab(){ /* fields into F */
   if(!F)return;const f=F;
   if(f.v==='money'){f.a=cents(val('f-amt'));f.n=val('f-note').trim();f.d=val('f-date')||now()}
@@ -334,6 +361,15 @@ function submit(){
   if(f.v==='money'){if(!f.a)return bad('Enter an amount.');const old=f.id&&docs.get(f.id),id=f.id||uid('t'),was=sums().in;F=null;$('dlg').close();
     put(id,{k:'tx',id,at:old?.at||Date.now(),t:f.t,a:f.a,c:f.c,n:f.n,d:f.d>now()?now():f.d});
     const x=sums().bud.find(x=>x.c===f.c);toast(!was&&!old?'Checked in. Your chest is ready.':f.t==='out'&&x?.b&&x.b>=x.s?`${f.c}: ${cash(x.b-x.s)} left`:'Saved',()=>put(id,old||null))}
+  else if(f.v==='goal'){const n=val('f-gname').trim(),t=cents(val('f-gamt')),by=val('f-gby');if(!n)return bad('Give the goal a name.');if(!t)return bad('Enter how much you need.');if(by&&by<=now())return bad('Pick a date after today, or leave it empty.');
+    const old=docs.get(f.id),id=f.id||uid('g');F=null;$('dlg').close();tab='goals';put(id,{k:'goal',id,at:Date.now(),...old,n,t,by});toast(old?'Goal saved':`${n} is on the horizon`)}
+  else if(f.v==='save'||f.v==='take'){const a=cents(val('f-samt')),o=sums(),g=o.goals.find(g=>g.id===f.id),raw=docs.get(f.id),sv=f.v==='save';if(!a)return bad('Enter an amount.');
+    if(sv&&a>o.free)return bad(`Your balance is ${cash(Math.max(0,o.free))}. Save less than that.`);if(!sv&&a>g.have)return bad(`This goal holds ${cash(g.have)}.`);
+    const id=uid('s');F=null;$('dlg').close();put(id,{k:'save',id,at:Date.now(),g:g.id,a:sv?a:-a,d:now()});
+    /* each milestone pays once, even if money is taken out and put back */
+    const pc=(g.have+a)/g.t*100,hit=sv?MILES.filter(m=>m[0]>(g.ms||0)&&m[0]<=pc):[];
+    if(hit.length){const top=hit[hit.length-1][0];put(g.id,{...raw,ms:top,pay:(raw.pay||0)+hit.reduce((s,m)=>s+m[1],0)});open_('chest',{title:top===100?'You reached the island':`${top}% of the way`,foot:top===100?`${g.n} is fully saved.`:`Your boat is closer to ${g.n}.`,L:hit.map(m=>[`${g.n} at ${m[0]}%`,m[1]])})}
+    else toast(sv?(o.in?`${cash(a)} set aside for ${g.n}`:'Set aside, and checked in. Your chest is ready.'):`${cash(a)} is back in your balance`,()=>put(id,null))}
   else if(f.v==='lock'){const a=cents(val('f-lamt')),o=sums(),n=val('f-lname').trim();if(!a)return bad('Enter an amount.');if(a>o.free)return bad(`Your balance is ${cash(Math.max(0,o.free))}. Lock less than that.`);
     const id=uid('l'),up=add(now(),+f.days);F=null;$('dlg').close();put(id,{k:'lock',id,at:Date.now(),a,n,up});toast(`${cash(a)} locked until ${nice(up)}`,()=>put(id,null))}
   else if(f.v==='budget'){const bud={};CATS.forEach((c,i)=>{const v=cents(val('f-b'+i));if(v)bud[c]=v});F=null;$('dlg').close();put('set',{...conf(),bud})}
@@ -343,7 +379,7 @@ function submit(){
 const ACT={
 tab:e=>{tab=e.dataset.t;render();$('panel').scrollTop=0},
 money:()=>open_('money',{t:'out',c:CATS[0],a:0,n:''}),budget:()=>open_('budget'),settings:()=>open_('settings'),close:shut,
-chip:e=>{const{g,v}=e.dataset;grab();F[g]=v;if(g==='t'){F.c=v==='in'?INC[0]:CATS[0];return open_('money',F)}
+chip:e=>{const{g,v}=e.dataset;grab();if(g==='fill')$('f-samt').value=v;else F[g]=v;if(g==='t'){F.c=v==='in'?INC[0]:CATS[0];return open_('money',F)}
   e.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===e));live()},
 same:e=>{const t=docs.get(e.dataset.id);open_('money',{t:'out',a:t.a,c:t.c,n:t.n})},
 zero:()=>{const id='d'+now(),old=docs.get(id);put(id,{...old,k:'day',id,d:now(),zero:true});toast('Checked in. Your chest is ready.')},
@@ -351,6 +387,10 @@ chest:()=>{const o=sums(),id='d'+now();if(!o.in)return toast('Check in first: lo
   const L=payout(o.m);put(id,{...docs.get(id),k:'day',id,d:now(),pay:L.reduce((s,x)=>s+x[1],0)});open_('chest',{L})},
 edit:e=>open_('money',{...docs.get(e.dataset.id)}),
 del:()=>{const t=docs.get(F.id);F=null;$('dlg').close();put(t.id,null);toast('Entry deleted',()=>put(t.id,t))},
+goal:e=>open_('goal',e.dataset.id?{...sums().goals.find(g=>g.id===e.dataset.id)}:{}),
+save:e=>open_('save',{id:e.dataset.id}),take:e=>open_('take',{id:e.dataset.id}),
+drop:()=>{const g=docs.get(F.id);F=null;$('dlg').close();put(g.id,{...g,gone:now()});toast('Goal deleted. Its money is back in your balance.',()=>put(g.id,g))},
+bought:e=>{const g=docs.get(e.dataset.id);put(g.id,{...g,done:now()});toast(`${g.n} is done. On to the next island.`,()=>put(g.id,g))},
 lock:()=>open_('lock',{days:30}),
 early:e=>{const l=docs.get(e.dataset.id);if(!e.dataset.y){e.dataset.y=1;e.textContent='Tap again to open';return}put(l.id,{...l,opened:now()});toast(`${cash(l.a)} is back in your balance`,()=>put(l.id,l))},
 ring:()=>{const d=add(now(),-1);if(sums().pearls<RING)return;put('r'+d,{k:'ring',id:'r'+d,d});toast('Streak saved',()=>put('r'+d,null))},
@@ -362,14 +402,16 @@ begin:()=>{const a=cents(val('i-bal')),t=cents(val('i-bud')),bud={};if(!t){$('ie
 demo:()=>{back={mode,docs};mode='demo';docs=sample();render()},
 leave:()=>{mode=back.mode;docs=back.docs;back=null;tab='today';render()},
 copy:async()=>{try{await navigator.clipboard.writeText(JSON.stringify({v:1,docs:[...docs.values()]}));toast('Copied. Paste it somewhere safe.')}catch{toast('This browser blocked copying.')}},
-restore:()=>{let r;try{r=JSON.parse(val('f-back')).docs.filter(d=>/^[\w-]{1,60}$/.test(d.id)&&['set','open','tx','day','ring','deco','lock'].includes(d.k))}catch{}if(!r?.length)return toast('That is not a Treasure lagoon backup.');F=null;$('dlg').close();r.forEach(d=>put(d.id,d));toast(pl(r.length,'record')+' restored')},
+restore:()=>{let r;try{r=JSON.parse(val('f-back')).docs.filter(d=>/^[\w-]{1,60}$/.test(d.id)&&['set','open','tx','day','ring','deco','lock','goal','save'].includes(d.k))}catch{}if(!r?.length)return toast('That is not a Treasure lagoon backup.');F=null;$('dlg').close();r.forEach(d=>put(d.id,d));toast(pl(r.length,'record')+' restored')},
 wipe:e=>{if(!e.dataset.y){e.dataset.y=1;e.textContent='Tap again to erase every entry';return}F=null;$('dlg').close();[...docs.keys()].forEach(k=>put(k,null))}};
 let back=null;
 function sample(){const T=now(),m=new Map(),t0=Date.now()-9e6,A=(k,o)=>m.set(o.id,{k,at:t0,...o});
   A('set',{id:'set',cur:$('i-cur').value,bud:{'Eating out':400000,Groceries:800000,Transport:300000,Shopping:400000,Fun:250000,Bills:1200000}});
   [[-26,'in',6500000,'Salary',''],[-24,'out',950000,'Bills','Rent share'],[-12,'out',129000,'Groceries','Weekly shop'],[-9,'out',208000,'Eating out','Birthday dinner'],[-6,'out',145000,'Shopping','Running socks'],[-5,'out',42000,'Transport','Metro card'],[-3,'out',318000,'Groceries','Big monthly shop'],[-2,'out',49900,'Fun','Cinema'],[-1,'out',18000,'Transport','Auto']].forEach(([d,t,a,c,n],i)=>A('tx',{id:'t'+i,d:add(T,d),t,a,c,n,at:Date.now()+d*864e5}));
   for(let i=-24;i<0;i++)if(i!==-13)A('day',{id:'d'+add(T,i),d:add(T,i),zero:true,pay:i<-12?14:18});
-  A('lock',{id:'l1',a:50000,n:'Goa trip',up:add(T,19)});A('deco',{id:'boat',on:true});A('deco',{id:'parrot',on:true});return m}
+  A('goal',{id:'g1',at:t0-2,n:'Goa trip',t:3000000,by:add(T,84),ms:25,pay:10});A('goal',{id:'g2',at:t0-1,n:'Safety fund',t:5000000,by:''});
+  [['g2',900000,-20],['g1',600000,-19],['g1',400000,-10],['g1',300000,-2]].forEach(([g,a,d],i)=>A('save',{id:'s'+i,g,a,d:add(T,d),at:Date.now()+d*864e5}));
+  A('lock',{id:'l1',a:50000,n:'Birthday present',up:add(T,19)});A('deco',{id:'boat',on:true});A('deco',{id:'parrot',on:true});return m}
 
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a&&ACT[a.dataset.act]){ACT[a.dataset.act](a)}else if(e.target===$('dlg'))shut()});
 $('dlg').addEventListener('submit',e=>{e.preventDefault();submit()});
