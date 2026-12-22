@@ -1,21 +1,54 @@
 <resources>
     <string name="app_name">Hands-Free Reels</string>
     <string name="touch_service_description">Swipes and taps for you when you say a command. It cannot read what is on your screen.</string>
-    <string name="intro">Swipe and like with your voice in Reels, Shorts, Snapchat or any app that scrolls.</string>
-    <string name="mic_needed">1. Allow microphone</string>
-    <string name="mic_ok">1. Microphone allowed ✓</string>
-    <string name="touch_needed">2. Turn on swiping in Accessibility</string>
-    <string name="touch_ok">2. Swiping turned on ✓</string>
-    <string name="touch_help">If the switch is greyed out: open this app\'s App info, tap ⋮ at the top right, choose “Allow restricted settings”, then try again.</string>
-    <string name="app_info">Open App info</string>
+
+    <string name="head_off">thumbs are so over</string>
+    <string name="head_loading">waking up…</string>
+    <string name="head_on">i’m all ears</string>
+    <string name="head_error">well, that flopped</string>
+    <string name="hint_setup">two quick things first. tap me.</string>
+    <string name="hint_off">tap me to wake me up</string>
+    <string name="hint_loading">give me a few seconds</string>
+    <string name="hint_on">now open reels and talk to me.\ntap me to stop.</string>
+
+    <string name="setup_title">first, let me in</string>
+    <string name="step_mic">let me hear you</string>
+    <string name="step_mic_note">Allow the microphone. Nothing you say leaves your phone.</string>
+    <string name="step_touch">let me swipe</string>
+    <string name="step_touch_note">Turn on Hands-Free Reels in Accessibility.</string>
+    <string name="done">Done</string>
+    <string name="touch_help">Switch greyed out? Open App info, tap ⋮ at the top right, choose “Allow restricted settings”, then try again.</string>
+    <string name="app_info">open app info</string>
+
+    <string name="say_title">just say it</string>
+    <string name="say_next">next</string>
+    <string name="say_next_note">or “swipe up”</string>
+    <string name="say_back">back</string>
+    <string name="say_back_note">or “swipe down”</string>
+    <string name="say_like">like</string>
+    <string name="say_like_note">or “double tap”</string>
+    <string name="say_pause">pause</string>
+    <string name="say_pause_note">“play” to carry on</string>
+    <string name="say_louder">louder</string>
+    <string name="say_louder_note">turn it up</string>
+    <string name="say_quieter">quieter</string>
+    <string name="say_quieter_note">turn it down</string>
+    <string name="say_mute">mute</string>
+    <string name="say_mute_note">total silence</string>
+    <string name="say_sound_on">sound on</string>
+    <string name="say_sound_on_note">bring it back</string>
+    <string name="say_exit">exit app</string>
+    <string name="say_exit_note">presses Back</string>
+    <string name="say_stop">stop listening</string>
+    <string name="say_stop_note">puts me to sleep</string>
+    <string name="need_word_title">videos bossing me around?</string>
+    <string name="need_word">Turn this on and I only listen after “phone”, like “phone next”.</string>
+
     <string name="start">Start listening</string>
     <string name="stop">Stop listening</string>
-    <string name="need_word">Only obey when I say “phone” first (“phone next”). Use this if the videos set it off.</string>
-    <string name="commands">“next” or “swipe up” – next video\n“back” or “swipe down” – previous video\n“like” – double tap\n“pause” or “play” – single tap\n“louder” / “quieter” – volume\n“mute” / “sound on”\n“exit app” – the phone\'s Back button\n“stop listening” – turn me off</string>
     <string name="status_off">Not listening</string>
     <string name="status_loading">Getting ready…</string>
     <string name="status_on">Listening. Open Reels or Shorts and talk.</string>
     <string name="status_mic_error">The microphone could not be opened. Another app may be using it.</string>
     <string name="status_model_error">The speech files could not be loaded.</string>
-    <string name="heard">Heard: %1$s</string>
 </resources>

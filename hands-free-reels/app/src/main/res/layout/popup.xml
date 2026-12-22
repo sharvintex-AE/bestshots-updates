@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:clipChildren="false" android:padding="12dp">
+    <LinearLayout android:id="@+id/content" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:gravity="center_vertical">
+        <com.handsfree.reels.FaceView android:id="@+id/face" android:layout_width="92dp" android:layout_height="92dp"
+            android:elevation="1dp" />
+        <TextView android:id="@+id/word" style="@style/Word" android:layout_width="wrap_content"
+            android:layout_marginStart="-22dp" android:background="@drawable/sticker" android:paddingVertical="13dp"
+            android:paddingStart="28dp" android:paddingEnd="20dp" android:rotation="-3" android:textSize="20sp" />
+    </LinearLayout>
+</FrameLayout>

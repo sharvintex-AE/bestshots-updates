@@ -67,7 +67,7 @@ final class VoiceGate {
         return sorted[(int) (size * 0.8)];
     }
 
-    private static double level(short[] audio, int length) {
+    static double level(short[] audio, int length) {
         double sum = 0;
         for (int i = 0; i < length; i++) sum += audio[i] * audio[i];
         return Math.sqrt(sum / Math.max(1, length));

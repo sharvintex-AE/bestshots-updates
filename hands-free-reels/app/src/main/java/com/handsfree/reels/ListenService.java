@@ -36,8 +36,11 @@ public class ListenService extends Service {
 
     // For the app's own screen; used on the main thread only.
     static int status = R.string.status_off;
-    static String lastHeard;
+    /** The command just heard, until the screen has shown it. */
+    static Command heard;
     static Runnable onChange;
+    /** How loud the microphone is now, from 0 to 1. */
+    static volatile float level;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile boolean running;
@@ -114,6 +117,7 @@ public class ListenService extends Service {
                     fail(R.string.status_mic_error);
                     return;
                 }
+                level = (float) Math.min(1, VoiceGate.level(block, length) / 4000);
                 // Not with the screen off, and not during a call.
                 if (!power.isInteractive() || audio.getMode() != AudioManager.MODE_NORMAL) {
                     spotter.reset();
@@ -123,6 +127,7 @@ public class ListenService extends Service {
                 if (command != null) main.post(() -> obey(command));
             }
         } finally {
+            level = 0;
             if (echo != null) echo.release();
             mic.release();
         }
@@ -156,7 +161,7 @@ public class ListenService extends Service {
 
     private void obey(Command command) {
         if (!running) return;
-        lastHeard = command.label;
+        heard = command;
         changed();
         TouchService touch = TouchService.get();
         if (touch != null) touch.perform(command);

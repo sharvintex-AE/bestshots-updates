@@ -4,17 +4,19 @@ import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
 import android.accessibilityservice.GestureDescription.StrokeDescription;
 import android.content.Intent;
-import android.graphics.Color;
+import android.content.res.ColorStateList;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
-import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.animation.OvershootInterpolator;
 import android.widget.TextView;
 
 /** Makes the touches. Everything here runs on the main thread. */
@@ -23,7 +25,7 @@ public class TouchService extends AccessibilityService {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable hideLabel = this::removeLabel;
-    private TextView label;
+    private View label;
 
     static TouchService get() {
         return instance;
@@ -62,7 +64,7 @@ public class TouchService extends AccessibilityService {
             case EXIT -> performGlobalAction(GLOBAL_ACTION_BACK);
             case STOP -> {}
         }
-        showLabel(command.label);
+        showLabel(command);
     }
 
     private void swipe(float from, float to) {
@@ -100,28 +102,30 @@ public class TouchService extends AccessibilityService {
         return size;
     }
 
-    /** Shows for a moment what was heard, without getting in the way of touches. */
-    private void showLabel(String text) {
+    /** The face looks in over the video for a moment, without getting in the way of touches. */
+    private void showLabel(Command command) {
         removeLabel();
-        float dp = getResources().getDisplayMetrics().density;
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(0xCC000000);
-        background.setCornerRadius(20 * dp);
-        label = new TextView(this);
-        label.setText(text);
-        label.setTextColor(Color.WHITE);
-        label.setTextSize(16);
-        label.setBackground(background);
-        label.setPadding((int) (18 * dp), (int) (8 * dp), (int) (18 * dp), (int) (8 * dp));
+        if (ListenService.onChange != null) return; // The app's own screen shows it.
+        label = LayoutInflater.from(this).inflate(R.layout.popup, null);
+        TextView word = label.findViewById(R.id.word);
+        word.setText(command.label);
+        word.setBackgroundTintList(ColorStateList.valueOf(command.color));
+        FaceView face = label.findViewById(R.id.face);
+        face.setMood(FaceView.Mood.AWAKE);
+        face.react(command);
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
                 PixelFormat.TRANSLUCENT);
         params.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        params.y = (int) (56 * dp);
+        params.y = (int) (48 * getResources().getDisplayMetrics().density);
         getSystemService(WindowManager.class).addView(label, params);
-        main.postDelayed(hideLabel, 900);
+        View content = label.findViewById(R.id.content);
+        content.setScaleX(0.4f);
+        content.setScaleY(0.4f);
+        content.animate().scaleX(1).scaleY(1).setDuration(260).setInterpolator(new OvershootInterpolator(2.5f));
+        main.postDelayed(hideLabel, 1100);
     }
 
     private void removeLabel() {
