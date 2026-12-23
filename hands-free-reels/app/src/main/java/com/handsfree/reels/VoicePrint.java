@@ -23,13 +23,25 @@ final class VoicePrint implements AutoCloseable {
 
     private static final float[] WINDOW = window();
     private static final float[][] MEL = melBank();
+    private static final int[] MEL_START = melStart();
+    private static final float[] COS = new float[FFT / 2];
+    private static final float[] SIN = new float[FFT / 2];
+
+    static {
+        for (int i = 0; i < FFT / 2; i++) {
+            COS[i] = (float) Math.cos(-2 * Math.PI * i / FFT);
+            SIN[i] = (float) Math.sin(-2 * Math.PI * i / FFT);
+        }
+    }
 
     private final OrtEnvironment environment = OrtEnvironment.getEnvironment();
     private final OrtSession session;
 
     VoicePrint(byte[] model) throws OrtException {
+        environment.setTelemetry(false);
         OrtSession.SessionOptions options = new OrtSession.SessionOptions();
-        options.setIntraOpNumThreads(2);
+        // More threads wait for each other by spinning, which can be very slow on a busy phone.
+        options.setIntraOpNumThreads(1);
         session = environment.createSession(model, options);
     }
 
@@ -102,8 +114,8 @@ final class VoicePrint implements AutoCloseable {
             fft(re, im);
             for (int m = 0; m < MELS; m++) {
                 float energy = 0;
-                for (int k = 0; k < FFT / 2; k++) {
-                    if (MEL[m][k] > 0) energy += MEL[m][k] * (re[k] * re[k] + im[k] * im[k]);
+                for (int k = MEL_START[m]; k < FFT / 2 && MEL[m][k] > 0; k++) {
+                    energy += MEL[m][k] * (re[k] * re[k] + im[k] * im[k]);
                 }
                 out[f * MELS + m] = (float) Math.log(Math.max(energy, 1.1920929e-7f));
             }
@@ -137,6 +149,15 @@ final class VoicePrint implements AutoCloseable {
         return bank;
     }
 
+    /** Where each band begins. */
+    private static int[] melStart() {
+        int[] start = new int[MELS];
+        for (int m = 0; m < MELS; m++) {
+            while (start[m] < FFT / 2 && MEL[m][start[m]] <= 0) start[m]++;
+        }
+        return start;
+    }
+
     private static double mel(double hertz) {
         return 1127 * Math.log(1 + hertz / 700);
     }
@@ -154,8 +175,8 @@ final class VoicePrint implements AutoCloseable {
         }
         for (int size = 2; size <= FFT; size <<= 1) {
             for (int k = 0; k < size / 2; k++) {
-                float cos = (float) Math.cos(-2 * Math.PI * k / size);
-                float sin = (float) Math.sin(-2 * Math.PI * k / size);
+                float cos = COS[k * (FFT / size)];
+                float sin = SIN[k * (FFT / size)];
                 for (int a = k; a < FFT; a += size) {
                     int b = a + size / 2;
                     float x = re[b] * cos - im[b] * sin;

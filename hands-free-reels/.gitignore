@@ -3,3 +3,5 @@ build/
 local.properties
 # Speech model (about 36 MB): run ./get-model.sh
 app/src/main/assets/model/
+# Voice-matching model (28 MB): same script
+app/src/main/assets/voice.onnx

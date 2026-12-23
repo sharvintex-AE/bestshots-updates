@@ -1,148 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:fillViewport="true" android:overScrollMode="never" android:scrollbars="none">
-<LinearLayout android:id="@+id/page" android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:background="@color/lilac" android:clipChildren="false" android:orientation="vertical">
+    android:overScrollMode="never" android:scrollbars="none">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingBottom="40dp">
 
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:fontFamily="@font/unbounded_medium" android:paddingHorizontal="24dp" android:paddingTop="16dp"
-        android:text="@string/app_name" android:textColor="@color/ink" android:textSize="13sp" />
-    <TextView android:id="@+id/headline" android:layout_width="match_parent" android:layout_height="124dp"
-        android:layout_marginHorizontal="24dp" android:layout_marginTop="14dp"
-        android:accessibilityLiveRegion="polite" android:autoSizeMaxTextSize="46sp" android:autoSizeMinTextSize="22sp"
-        android:autoSizeTextType="uniform" android:fontFamily="@font/unbounded_bold" android:gravity="center_vertical"
-        android:includeFontPadding="false" android:letterSpacing="-0.03" android:maxLines="2"
-        android:textColor="@color/ink" />
-    <com.handsfree.reels.FaceView android:id="@+id/face" android:layout_width="match_parent"
-        android:layout_height="290dp" />
-    <TextView android:id="@+id/hint" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:fontFamily="sans-serif-medium" android:gravity="center" android:minHeight="48dp"
-        android:paddingHorizontal="32dp" android:textColor="@color/ink" android:textSize="17sp" />
+    <FrameLayout android:id="@+id/stage" android:layout_width="match_parent" android:layout_height="wrap_content">
+        <com.handsfree.reels.ChromeView android:id="@+id/chrome" android:layout_width="match_parent"
+            android:layout_height="430dp" android:layout_marginTop="30dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:paddingHorizontal="24dp" android:paddingTop="20dp">
+            <TextView style="@style/Bar" android:layout_width="0dp" android:layout_weight="1" android:text="@string/bar" />
+            <TextView android:id="@+id/bar" style="@style/Bar" />
+        </LinearLayout>
+        <TextView android:id="@+id/headline" style="@style/Headline" android:layout_marginTop="185dp" />
+    </FrameLayout>
+    <TextView android:id="@+id/hint" style="@style/Hint" />
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:layout_marginTop="20dp" android:background="@drawable/sheet" android:clipChildren="false"
-        android:clipToPadding="false" android:orientation="vertical" android:paddingHorizontal="15dp"
-        android:paddingTop="28dp" android:paddingBottom="32dp">
+    <LinearLayout android:id="@+id/setup" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="28dp" android:orientation="vertical" android:paddingHorizontal="24dp">
+        <include android:id="@+id/mic" layout="@layout/row" />
+        <include android:id="@+id/touch" layout="@layout/row" />
+        <include android:id="@+id/voice" layout="@layout/row" />
+        <LinearLayout android:id="@+id/touch_help" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="12dp">
+            <TextView style="@style/Note" android:text="@string/touch_help" />
+            <TextView android:id="@+id/app_info" style="@style/Action" android:text="@string/app_info" />
+        </LinearLayout>
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="16dp"
+            android:background="@color/line" />
+    </LinearLayout>
 
-        <LinearLayout android:id="@+id/setup" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginHorizontal="5dp"
-            android:layout_marginBottom="32dp" android:orientation="vertical">
-            <TextView style="@style/Word" android:text="@string/setup_title" android:textColor="#FFFFFF" android:textSize="22sp" />
-            <LinearLayout android:id="@+id/mic" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="10dp"
-                android:background="@drawable/sticker" android:backgroundTint="#C9FF3B"
-                android:gravity="center_vertical" android:minHeight="76dp" android:padding="16dp">
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:orientation="vertical">
-                    <TextView style="@style/Word" android:text="@string/step_mic" android:textSize="17sp" />
-                    <TextView style="@style/Note" android:text="@string/step_mic_note" />
-                </LinearLayout>
-                <ImageView android:id="@+id/mic_done" android:layout_width="30dp" android:layout_height="30dp"
-                    android:contentDescription="@string/done" android:src="@drawable/ic_tick" />
-            </LinearLayout>
-            <LinearLayout android:id="@+id/touch" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="10dp"
-                android:background="@drawable/sticker" android:backgroundTint="#FF6FB0"
-                android:gravity="center_vertical" android:minHeight="76dp" android:padding="16dp">
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-                    android:layout_weight="1" android:orientation="vertical">
-                    <TextView style="@style/Word" android:text="@string/step_touch" android:textSize="17sp" />
-                    <TextView style="@style/Note" android:text="@string/step_touch_note" />
-                </LinearLayout>
-                <ImageView android:id="@+id/touch_done" android:layout_width="30dp" android:layout_height="30dp"
-                    android:contentDescription="@string/done" android:src="@drawable/ic_tick" />
-            </LinearLayout>
-            <LinearLayout android:id="@+id/touch_help" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="vertical">
-                <TextView style="@style/Note" android:text="@string/touch_help" android:textColor="#C9C9D2" android:textSize="14sp" />
-                <TextView android:id="@+id/app_info" android:layout_width="wrap_content" android:layout_height="48dp"
-                    android:fontFamily="@font/unbounded_medium" android:gravity="center_vertical"
-                    android:text="@string/app_info" android:textColor="@color/lime" android:textSize="14sp" />
-            </LinearLayout>
+    <LinearLayout android:id="@+id/commands" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="24dp" android:orientation="vertical" android:paddingHorizontal="24dp" />
+    <TextView style="@style/Note" android:layout_marginHorizontal="24dp" android:layout_marginTop="10dp"
+        android:text="@string/also" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="52dp" android:orientation="vertical" android:paddingHorizontal="24dp">
+        <TextView style="@style/Word" android:text="@string/owner_title" />
+        <TextView android:id="@+id/owner_note" style="@style/Note" android:layout_marginTop="8dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+            <TextView android:id="@+id/teach" style="@style/Action" android:layout_marginEnd="28dp" />
+            <TextView android:id="@+id/forget" style="@style/Action" android:text="@string/forget" />
         </LinearLayout>
 
-        <TextView style="@style/Word" android:layout_marginHorizontal="7dp" android:layout_marginBottom="14dp"
-            android:text="@string/say_title" android:textColor="#FFFFFF" android:textSize="22sp" />
-            <LinearLayout style="@style/Row">
-                <LinearLayout android:id="@+id/say_next" style="@style/Sticker"
-                    android:layout_weight="1.15" android:rotation="-2" android:backgroundTint="#6C9BFF">
-                    <ImageView android:layout_width="30dp" android:layout_height="30dp"
-                        android:layout_marginBottom="22dp" android:importantForAccessibility="no"
-                        android:src="@drawable/ic_up" />
-                    <TextView style="@style/Word" android:text="@string/say_next" />
-                    <TextView style="@style/Note" android:text="@string/say_next_note" />
-                </LinearLayout>
-                <LinearLayout android:id="@+id/say_back" style="@style/Sticker"
-                    android:layout_weight="1" android:rotation="1.5" android:backgroundTint="#FF9447">
-                    <ImageView android:layout_width="30dp" android:layout_height="30dp"
-                        android:layout_marginBottom="22dp" android:importantForAccessibility="no"
-                        android:src="@drawable/ic_down" />
-                    <TextView style="@style/Word" android:text="@string/say_back" />
-                    <TextView style="@style/Note" android:text="@string/say_back_note" />
-                </LinearLayout>
-            </LinearLayout>
-            <LinearLayout style="@style/Row">
-                <LinearLayout android:id="@+id/say_like" style="@style/Sticker"
-                    android:layout_weight="1" android:rotation="1.5" android:backgroundTint="#FF6FB0">
-                    <ImageView android:layout_width="30dp" android:layout_height="30dp"
-                        android:layout_marginBottom="22dp" android:importantForAccessibility="no"
-                        android:src="@drawable/ic_heart" />
-                    <TextView style="@style/Word" android:text="@string/say_like" />
-                    <TextView style="@style/Note" android:text="@string/say_like_note" />
-                </LinearLayout>
-                <LinearLayout android:id="@+id/say_pause" style="@style/Sticker"
-                    android:layout_weight="1.15" android:rotation="-1.5" android:backgroundTint="#FFF0CC">
-                    <ImageView android:layout_width="30dp" android:layout_height="30dp"
-                        android:layout_marginBottom="22dp" android:importantForAccessibility="no"
-                        android:src="@drawable/ic_pause" />
-                    <TextView style="@style/Word" android:text="@string/say_pause" />
-                    <TextView style="@style/Note" android:text="@string/say_pause_note" />
-                </LinearLayout>
-            </LinearLayout>
-            <LinearLayout style="@style/Row">
-                <LinearLayout android:id="@+id/say_louder" style="@style/Sticker"
-                    android:layout_weight="1" android:rotation="-1" android:backgroundTint="#FFD83D">
-                    <TextView style="@style/Word" android:text="@string/say_louder" />
-                    <TextView style="@style/Note" android:text="@string/say_louder_note" />
-                </LinearLayout>
-                <LinearLayout android:id="@+id/say_quieter" style="@style/Sticker"
-                    android:layout_weight="1" android:rotation="1" android:backgroundTint="#B9A5FF">
-                    <TextView style="@style/Word" android:text="@string/say_quieter" />
-                    <TextView style="@style/Note" android:text="@string/say_quieter_note" />
-                </LinearLayout>
-            </LinearLayout>
-            <LinearLayout style="@style/Row">
-                <LinearLayout android:id="@+id/say_mute" style="@style/Sticker"
-                    android:layout_weight="1" android:rotation="1" android:backgroundTint="#B9A5FF">
-                    <TextView style="@style/Word" android:text="@string/say_mute" />
-                    <TextView style="@style/Note" android:text="@string/say_mute_note" />
-                </LinearLayout>
-                <LinearLayout android:id="@+id/say_sound_on" style="@style/Sticker"
-                    android:layout_weight="1.3" android:rotation="-1" android:backgroundTint="#FFD83D">
-                    <TextView style="@style/Word" android:text="@string/say_sound_on" />
-                    <TextView style="@style/Note" android:text="@string/say_sound_on_note" />
-                </LinearLayout>
-            </LinearLayout>
-            <LinearLayout style="@style/Row">
-                <LinearLayout android:id="@+id/say_exit" style="@style/Sticker"
-                    android:layout_weight="1" android:rotation="-1" android:backgroundTint="#FF9447">
-                    <TextView style="@style/Word" android:text="@string/say_exit" />
-                    <TextView style="@style/Note" android:text="@string/say_exit_note" />
-                </LinearLayout>
-                <LinearLayout android:id="@+id/say_stop" style="@style/Sticker"
-                    android:layout_weight="1.25" android:rotation="1" android:backgroundTint="#C9FF3B">
-                    <TextView style="@style/Word" android:text="@string/say_stop" />
-                    <TextView style="@style/Note" android:text="@string/say_stop_note" />
-                </LinearLayout>
-            </LinearLayout>
-
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginHorizontal="7dp" android:layout_marginTop="30dp" android:gravity="center_vertical">
+            android:layout_marginTop="36dp" android:gravity="center_vertical">
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:orientation="vertical">
-                <TextView style="@style/Word" android:text="@string/need_word_title" android:textColor="#FFFFFF" android:textSize="16sp" />
-                <TextView style="@style/Note" android:text="@string/need_word" android:textColor="#C9C9D2" android:textSize="14sp" />
+                <TextView style="@style/Word" android:text="@string/need_word_title" />
+                <TextView style="@style/Note" android:layout_marginTop="8dp" android:text="@string/need_word" />
             </LinearLayout>
             <Switch android:id="@+id/need_word" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_marginStart="16dp" android:contentDescription="@string/need_word"

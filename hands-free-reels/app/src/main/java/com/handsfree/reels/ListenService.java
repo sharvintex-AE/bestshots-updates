@@ -1,5 +1,6 @@
 package com.handsfree.reels;
 
+import ai.onnxruntime.OrtException;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -7,12 +8,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.media.AudioFormat;
 import android.media.AudioManager;
-import android.media.AudioRecord;
-import android.media.MediaRecorder;
-import android.media.audiofx.AcousticEchoCanceler;
-import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -31,13 +27,13 @@ public class ListenService extends Service {
     private static final String TAG = "HandsFreeReels";
     private static final String ACTION_STOP = "stop";
     private static final String CHANNEL = "listening";
-    private static final int RATE = 16000;
-    private static final int BLOCK = RATE / 10;
 
     // For the app's own screen; used on the main thread only.
     static int status = R.string.status_off;
     /** The command just heard, until the screen has shown it. */
     static Command heard;
+    /** Whether someone else just said a command, until the screen has shown it. */
+    static boolean stranger;
     static Runnable onChange;
     /** How loud the microphone is now, from 0 to 1. */
     static volatile float level;
@@ -84,79 +80,52 @@ public class ListenService extends Service {
 
     private void listen() {
         boolean needWord = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(NEED_WORD, false);
+        float[] owner = Owner.load(this);
         try (Model model = new Model(StorageService.sync(this, "model", "model"));
-                Recognizer recognizer = new Recognizer(model, RATE, Command.grammar(needWord))) {
-            hear(new CommandSpotter(recognizer, needWord));
-        } catch (IOException | RuntimeException e) {
+                Recognizer recognizer = new Recognizer(model, Mic.RATE, Command.grammar(needWord));
+                VoicePrint voices = owner == null ? null : Owner.openModel(this)) {
+            hear(new CommandSpotter(recognizer, needWord), owner, voices);
+        } catch (IOException | OrtException | RuntimeException e) {
             Log.e(TAG, "Speech recognition failed", e);
             fail(R.string.status_model_error);
         }
     }
 
-    private void hear(CommandSpotter spotter) {
-        AudioRecord mic = openMic();
-        if (mic == null) {
-            fail(R.string.status_mic_error);
-            return;
-        }
-        // Takes the video's own sound out of what the microphone hears, where the phone can.
-        AcousticEchoCanceler echo = AcousticEchoCanceler.isAvailable()
-                ? AcousticEchoCanceler.create(mic.getAudioSessionId()) : null;
-        if (echo != null) echo.setEnabled(true);
+    private void hear(CommandSpotter spotter, float[] owner, VoicePrint voices) throws OrtException {
         PowerManager power = getSystemService(PowerManager.class);
         AudioManager audio = getSystemService(AudioManager.class);
-        try {
-            mic.startRecording();
+        try (Mic mic = Mic.open()) {
+            if (mic == null) {
+                fail(R.string.status_mic_error);
+                return;
+            }
             main.post(() -> {
                 if (running) setStatus(R.string.status_on);
             });
-            short[] block = new short[BLOCK];
             while (running) {
-                int length = mic.read(block, 0, block.length);
-                if (length < 0) {
+                short[] block = mic.read();
+                if (block == null) {
                     fail(R.string.status_mic_error);
                     return;
                 }
-                level = (float) Math.min(1, VoiceGate.level(block, length) / 4000);
+                level = (float) Math.min(1, VoiceGate.level(block, block.length) / 4000);
                 // Not with the screen off, and not during a call.
                 if (!power.isInteractive() || audio.getMode() != AudioManager.MODE_NORMAL) {
                     spotter.reset();
                     continue;
                 }
-                Command command = spotter.accept(block, length);
-                if (command != null) main.post(() -> obey(command));
+                Command command = spotter.accept(block, block.length);
+                if (command == null) continue;
+                boolean known = owner == null
+                        || VoicePrint.likeness(owner, voices.of(spotter.word())) >= VoicePrint.SAME_VOICE;
+                main.post(() -> {
+                    if (known) obey(command);
+                    else ignore();
+                });
             }
         } finally {
             level = 0;
-            if (echo != null) echo.release();
-            mic.release();
         }
-    }
-
-    @SuppressWarnings("MissingPermission") // The app's screen asks before it starts this service.
-    private AudioRecord openMic() {
-        int size = Math.max(BLOCK * 2 * 4, AudioRecord.getMinBufferSize(
-                RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT));
-        int[] sources = {MediaRecorder.AudioSource.VOICE_COMMUNICATION, MediaRecorder.AudioSource.VOICE_RECOGNITION};
-        for (int source : sources) {
-            try {
-                AudioRecord.Builder builder = new AudioRecord.Builder()
-                        .setAudioSource(source)
-                        .setAudioFormat(new AudioFormat.Builder()
-                                .setSampleRate(RATE)
-                                .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
-                                .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
-                        .setBufferSizeInBytes(size);
-                // Lets other apps, such as a camera, still use the microphone.
-                if (Build.VERSION.SDK_INT >= 30) builder.setPrivacySensitive(false);
-                AudioRecord mic = builder.build();
-                if (mic.getState() == AudioRecord.STATE_INITIALIZED) return mic;
-                mic.release();
-            } catch (RuntimeException e) {
-                Log.w(TAG, "Microphone source " + source + " not available", e);
-            }
-        }
-        return null;
     }
 
     private void obey(Command command) {
@@ -166,6 +135,12 @@ public class ListenService extends Service {
         TouchService touch = TouchService.get();
         if (touch != null) touch.perform(command);
         if (command == Command.STOP) stopSelf();
+    }
+
+    private void ignore() {
+        if (!running) return;
+        stranger = true;
+        changed();
     }
 
     private void fail(int message) {

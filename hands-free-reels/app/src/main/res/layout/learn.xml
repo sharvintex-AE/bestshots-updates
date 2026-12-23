@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="24dp" android:paddingTop="20dp">
+        <TextView style="@style/Bar" android:layout_width="0dp" android:layout_weight="1" android:text="@string/learn_title" />
+        <TextView android:id="@+id/bar" style="@style/Bar" />
+    </LinearLayout>
+    <com.handsfree.reels.ChromeView android:id="@+id/chrome" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" />
+    <TextView android:id="@+id/headline" style="@style/Headline" />
+    <TextView android:id="@+id/hint" style="@style/Hint" android:layout_marginTop="12dp" android:minHeight="76dp" />
+    <LinearLayout android:id="@+id/ticks" android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp" android:layout_marginTop="28dp"
+        android:importantForAccessibility="noHideDescendants" />
+    <TextView android:id="@+id/skip" style="@style/Action" android:layout_gravity="center_horizontal"
+        android:layout_marginTop="16dp" android:layout_marginBottom="16dp" android:text="@string/skip" />
+</LinearLayout>

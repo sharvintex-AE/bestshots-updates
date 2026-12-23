@@ -1,5 +1,6 @@
 package com.handsfree.reels;
 
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -17,6 +18,8 @@ final class CommandSpotter {
     private static final int MAX_SKIP = 15;
     /** Silence fed after the voice stops, for the recogniser to settle on the last word. */
     private static final int TAIL_BLOCKS = 6;
+    /** The most sound kept of a command: anything before that is the video. */
+    private static final int MAX_WORD = 12;
 
     private static final Pattern TEXT = Pattern.compile("\"(?:partial|text)\"\\s*:\\s*\"([^\"]*)\"");
 
@@ -31,6 +34,8 @@ final class CommandSpotter {
     private short[] previous = new short[0];
     /** Blocks of silence still to feed after the voice stops. */
     private int tail;
+    private final ArrayDeque<short[]> voice = new ArrayDeque<>();
+    private short[] word;
 
     CommandSpotter(Recognizer recognizer, boolean needTrigger) {
         this.recognizer = recognizer;
@@ -39,18 +44,23 @@ final class CommandSpotter {
 
     /** Feeds one block of 16-bit mono audio. Returns a command once, when it is heard. */
     Command accept(short[] audio, int length) {
-        boolean voice = gate.isVoice(audio, length);
+        boolean isVoice = gate.isVoice(audio, length);
         short[] block = Arrays.copyOf(audio, length);
         short[] before = previous;
         previous = block;
         if (skipped >= 0) {
             skipped++;
-            if (skipped < MIN_SKIP || (voice && skipped < MAX_SKIP)) return null;
+            if (skipped < MIN_SKIP || (isVoice && skipped < MAX_SKIP)) return null;
             skipped = -1;
         }
-        if (voice) {
+        if (isVoice) {
             // The start of a word is often too quiet to open the gate: include the block before it.
-            if (tail == 0) recognizer.acceptWaveForm(before, before.length);
+            if (tail == 0) {
+                recognizer.acceptWaveForm(before, before.length);
+                if (before.length > 0) voice.add(before);
+            }
+            voice.add(block);
+            if (voice.size() > MAX_WORD) voice.remove();
             tail = TAIL_BLOCKS;
         } else {
             if (tail == 0) return null;
@@ -59,6 +69,7 @@ final class CommandSpotter {
         }
         Command command = recognize(block);
         if (command != null) {
+            word = WordCatcher.join(voice);
             reset();
             skipped = 0;
         } else if (tail == 0) {
@@ -77,11 +88,17 @@ final class CommandSpotter {
         return heard != null && (finished || steady >= STEADY_BLOCKS) ? heard : null;
     }
 
+    /** The sound of the last command, to tell whose voice it was. */
+    short[] word() {
+        return word;
+    }
+
     void reset() {
         recognizer.reset();
         candidate = null;
         steady = 0;
         skipped = -1;
         tail = 0;
+        voice.clear();
     }
 }

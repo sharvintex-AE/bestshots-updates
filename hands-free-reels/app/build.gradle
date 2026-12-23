@@ -7,11 +7,13 @@ android {
         applicationId "com.handsfree.reels"
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName "2.0"
+        versionCode 3
+        versionName "3.0"
         // Phones only by default; -Pabis=x86_64 builds for an emulator.
         ndk { abiFilters(*(project.findProperty("abis") ?: "arm64-v8a,armeabi-v7a").split(",")) }
     }
+    // Compressed: a much smaller download.
+    packaging { jniLibs { useLegacyPackaging true } }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

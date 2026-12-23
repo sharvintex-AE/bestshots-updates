@@ -1,8 +1,6 @@
 package com.handsfree.reels;
 
 import android.Manifest;
-import android.animation.ArgbEvaluator;
-import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -12,63 +10,87 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
-import android.view.animation.OvershootInterpolator;
+import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.Switch;
 import android.widget.TextView;
 import java.util.EnumMap;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    private static final int LILAC = 0xFFB9A5FF;
-    private static final int LIME = 0xFFC9FF3B;
-    private static final int CREAM = 0xFFFFF0CC;
-    private static final int ORANGE = 0xFFFF9447;
+    /** Whether the voice screen has been shown once: it can be skipped. */
+    private static final String OFFERED_VOICE = "offered_voice";
 
-    private final Map<Command, View> stickers = new EnumMap<>(Command.class);
+    private final Map<Command, TextView> words = new EnumMap<>(Command.class);
     private final Runnable showState = this::showState;
     private boolean askedForMic;
-    private View page;
-    private FaceView face;
+    private ChromeView chrome;
     private TextView headline;
-    private int pageColor = LILAC;
-    private ValueAnimator recolor;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.main);
-        page = findViewById(R.id.page);
-        face = findViewById(R.id.face);
+        chrome = findViewById(R.id.chrome);
         headline = findViewById(R.id.headline);
-        face.setOnClickListener(v -> tapFace());
-        findViewById(R.id.mic).setOnClickListener(v -> askForMic());
-        findViewById(R.id.touch).setOnClickListener(v -> openAccessibility());
-        findViewById(R.id.app_info).setOnClickListener(v -> openAppInfo());
-        stickers.put(Command.NEXT, findViewById(R.id.say_next));
-        stickers.put(Command.PREVIOUS, findViewById(R.id.say_back));
-        stickers.put(Command.LIKE, findViewById(R.id.say_like));
-        stickers.put(Command.TAP, findViewById(R.id.say_pause));
-        stickers.put(Command.LOUDER, findViewById(R.id.say_louder));
-        stickers.put(Command.QUIETER, findViewById(R.id.say_quieter));
-        stickers.put(Command.MUTE, findViewById(R.id.say_mute));
-        stickers.put(Command.SOUND_ON, findViewById(R.id.say_sound_on));
-        stickers.put(Command.EXIT, findViewById(R.id.say_exit));
-        stickers.put(Command.STOP, findViewById(R.id.say_stop));
+        findViewById(R.id.stage).setOnClickListener(v -> tapChrome());
 
-        SharedPreferences prefs = getSharedPreferences(ListenService.PREFS, MODE_PRIVATE);
-        Switch needWord = findViewById(R.id.need_word);
-        needWord.setChecked(prefs.getBoolean(ListenService.NEED_WORD, false));
-        needWord.setOnCheckedChangeListener((v, on) -> {
-            prefs.edit().putBoolean(ListenService.NEED_WORD, on).apply();
+        setStep(R.id.mic, R.string.step_mic, v -> askForMic());
+        setStep(R.id.touch, R.string.step_touch, v -> openAccessibility());
+        setStep(R.id.voice, R.string.step_voice, v -> learnVoice());
+        findViewById(R.id.app_info).setOnClickListener(v -> openAppInfo());
+        findViewById(R.id.teach).setOnClickListener(v -> learnVoice());
+        findViewById(R.id.forget).setOnClickListener(v -> {
+            Owner.forget(this);
             // Takes effect at the next start.
             ListenService.stop(this);
+            showState();
         });
+
+        addCommand(Command.NEXT, R.string.note_next);
+        addCommand(Command.PREVIOUS, R.string.note_back);
+        addCommand(Command.LIKE, R.string.note_like);
+        addCommand(Command.TAP, R.string.note_pause);
+        addCommand(Command.LOUDER, R.string.note_louder);
+        addCommand(Command.QUIETER, R.string.note_quieter);
+        addCommand(Command.MUTE, R.string.note_mute);
+        addCommand(Command.SOUND_ON, R.string.note_sound_on);
+        addCommand(Command.EXIT, R.string.note_exit);
+        addCommand(Command.STOP, R.string.note_stop);
+
+        Switch needWord = findViewById(R.id.need_word);
+        needWord.setChecked(prefs().getBoolean(ListenService.NEED_WORD, false));
+        needWord.setOnCheckedChangeListener((v, on) -> {
+            prefs().edit().putBoolean(ListenService.NEED_WORD, on).apply();
+            ListenService.stop(this);
+        });
+    }
+
+    private SharedPreferences prefs() {
+        return getSharedPreferences(ListenService.PREFS, MODE_PRIVATE);
+    }
+
+    private void setStep(int row, int name, View.OnClickListener action) {
+        View view = findViewById(row);
+        view.<TextView>findViewById(R.id.word).setText(name);
+        view.setOnClickListener(action);
+    }
+
+    private void addCommand(Command command, int note) {
+        ViewGroup list = findViewById(R.id.commands);
+        View row = getLayoutInflater().inflate(R.layout.row, list, false);
+        TextView word = row.findViewById(R.id.word);
+        word.setText(command.phrases[0]);
+        row.<TextView>findViewById(R.id.note).setText(note);
+        words.put(command, word);
+        list.addView(row);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         ListenService.heard = null;
+        ListenService.stranger = false;
         ListenService.onChange = this::refresh;
         showState();
     }
@@ -76,7 +98,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         ListenService.onChange = null;
-        page.removeCallbacks(showState);
+        headline.removeCallbacks(showState);
         super.onPause();
     }
 
@@ -89,12 +111,27 @@ public class MainActivity extends Activity {
         return checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
     }
 
-    /** The face is the one big button: it does whatever comes next. */
-    private void tapFace() {
+    private boolean voiceSettled() {
+        return Owner.known(this) || prefs().getBoolean(OFFERED_VOICE, false);
+    }
+
+    /** The chrome is the one big button: it does whatever comes next. */
+    private void tapChrome() {
         if (ListenService.isOn()) ListenService.stop(this);
         else if (!hasMic()) askForMic();
         else if (TouchService.get() == null) openAccessibility();
+        else if (!voiceSettled()) learnVoice();
         else startForegroundService(new Intent(this, ListenService.class));
+    }
+
+    private void learnVoice() {
+        if (!hasMic()) {
+            askForMic();
+            return;
+        }
+        prefs().edit().putBoolean(OFFERED_VOICE, true).apply();
+        ListenService.stop(this);
+        startActivity(new Intent(this, LearnActivity.class));
     }
 
     private void openAccessibility() {
@@ -121,76 +158,80 @@ public class MainActivity extends Activity {
 
     private void refresh() {
         Command heard = ListenService.heard;
+        boolean stranger = ListenService.stranger;
         ListenService.heard = null;
+        ListenService.stranger = false;
         if (heard != null) showHeard(heard);
+        else if (stranger) showFor(getString(R.string.head_stranger), 0);
         else showState();
     }
 
     private void showHeard(Command command) {
-        page.removeCallbacks(showState);
-        face.react(command);
-        headline.setText(command.label);
-        recolor(command.color);
+        chrome.react(command);
         // The word comes in the way the video goes.
-        float from = headline.getHeight() * (command == Command.PREVIOUS ? -0.8f : 0.8f);
-        headline.setTranslationY(from);
-        headline.animate().translationY(0).setDuration(320).setInterpolator(new OvershootInterpolator(1.8f));
-        View sticker = stickers.get(command);
-        sticker.setScaleX(1.15f);
-        sticker.setScaleY(1.15f);
-        sticker.animate().scaleX(1).scaleY(1).setDuration(500).setInterpolator(new OvershootInterpolator(3));
-        page.postDelayed(showState, 1200);
+        showFor(command.label, command == Command.PREVIOUS ? -0.7f : 0.7f);
+        TextView word = words.get(command);
+        word.setTextColor(getColor(R.color.lilac));
+        word.postDelayed(() -> word.setTextColor(getColor(R.color.white)), 1200);
+    }
+
+    /** Shows a word for a moment, sliding in from this many of its own heights away. */
+    private void showFor(String text, float from) {
+        headline.removeCallbacks(showState);
+        headline.setText(text);
+        headline.setTranslationY(headline.getHeight() * from);
+        headline.setAlpha(0);
+        headline.animate().translationY(0).alpha(1).setDuration(260).setInterpolator(new DecelerateInterpolator(2));
+        headline.postDelayed(showState, 1200);
     }
 
     private void showState() {
         boolean mic = hasMic();
         boolean touch = TouchService.get() != null;
-        int status = ListenService.status;
-        boolean ready = mic && touch;
+        boolean owner = Owner.known(this);
+        boolean ready = mic && touch && voiceSettled();
         findViewById(R.id.setup).setVisibility(ready ? View.GONE : View.VISIBLE);
-        showStep(R.id.mic, R.id.mic_done, mic);
-        showStep(R.id.touch, R.id.touch_done, touch);
+        showStep(R.id.mic, R.string.do_mic, mic);
+        showStep(R.id.touch, R.string.do_touch, touch);
+        showStep(R.id.voice, R.string.do_voice, owner);
         findViewById(R.id.touch_help).setVisibility(touch ? View.GONE : View.VISIBLE);
+        setText(R.id.owner_note, owner ? R.string.owner_known : R.string.owner_unknown);
+        setText(R.id.teach, owner ? R.string.teach_again : R.string.teach);
+        findViewById(R.id.forget).setVisibility(owner ? View.VISIBLE : View.GONE);
 
-        TextView hint = findViewById(R.id.hint);
-        headline.setTranslationY(0);
+        int status = ListenService.status;
         if (status == R.string.status_on) {
-            show(FaceView.Mood.AWAKE, R.string.head_on, LIME);
-            hint.setText(R.string.hint_on);
+            show(ChromeView.Mood.ON, R.string.empty, R.string.hint_on,
+                    owner ? R.string.bar_on_owner : R.string.bar_on);
         } else if (status == R.string.status_loading) {
-            show(FaceView.Mood.WAKING, R.string.head_loading, CREAM);
-            hint.setText(R.string.hint_loading);
+            show(ChromeView.Mood.LOADING, R.string.empty, R.string.hint_loading, R.string.bar_loading);
         } else if (status == R.string.status_off) {
-            show(FaceView.Mood.ASLEEP, R.string.head_off, LILAC);
-            hint.setText(ready ? R.string.hint_off : R.string.hint_setup);
+            show(ChromeView.Mood.OFF, R.string.head_off, ready ? R.string.hint_off : R.string.hint_setup,
+                    R.string.bar_off);
         } else {
-            show(FaceView.Mood.ASLEEP, R.string.head_error, ORANGE);
-            hint.setText(status);
+            show(ChromeView.Mood.OFF, R.string.head_error, status, R.string.bar_off);
         }
-        face.setContentDescription(getString(ListenService.isOn() ? R.string.stop
+        findViewById(R.id.stage).setContentDescription(getString(ListenService.isOn() ? R.string.stop
                 : ready ? R.string.start : R.string.hint_setup));
     }
 
-    private void show(FaceView.Mood mood, int words, int color) {
-        face.setMood(mood);
-        headline.setText(words);
-        recolor(color);
+    private void show(ChromeView.Mood mood, int word, int hint, int bar) {
+        chrome.setMood(mood);
+        headline.animate().cancel();
+        headline.setTranslationY(0);
+        headline.setAlpha(1);
+        headline.setText(word);
+        setText(R.id.hint, hint);
+        setText(R.id.bar, bar);
     }
 
-    private void showStep(int row, int tick, boolean done) {
-        findViewById(row).setAlpha(done ? 0.45f : 1);
-        findViewById(tick).setVisibility(done ? View.VISIBLE : View.GONE);
+    private void showStep(int row, int action, boolean done) {
+        View view = findViewById(row);
+        view.setAlpha(done ? 0.45f : 1);
+        view.<TextView>findViewById(R.id.note).setText(done ? R.string.done : action);
     }
 
-    private void recolor(int color) {
-        if (recolor != null) recolor.cancel();
-        recolor = ValueAnimator.ofObject(new ArgbEvaluator(), pageColor, color);
-        recolor.setDuration(220);
-        recolor.addUpdateListener(a -> {
-            pageColor = (int) a.getAnimatedValue();
-            page.setBackgroundColor(pageColor);
-            getWindow().setStatusBarColor(pageColor);
-        });
-        recolor.start();
+    private void setText(int view, int text) {
+        this.<TextView>findViewById(view).setText(text);
     }
 }

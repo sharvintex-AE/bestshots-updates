@@ -4,7 +4,6 @@ import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
 import android.accessibilityservice.GestureDescription.StrokeDescription;
 import android.content.Intent;
-import android.content.res.ColorStateList;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
@@ -102,21 +101,21 @@ public class TouchService extends AccessibilityService {
         return size;
     }
 
-    /** The face looks in over the video for a moment, without getting in the way of touches. */
+    /** Shows over the video, for a moment, what was heard without getting in the way of touches. */
     private void showLabel(Command command) {
         removeLabel();
         if (ListenService.onChange != null) return; // The app's own screen shows it.
         label = LayoutInflater.from(this).inflate(R.layout.popup, null);
         TextView word = label.findViewById(R.id.word);
         word.setText(command.label);
-        word.setBackgroundTintList(ColorStateList.valueOf(command.color));
-        FaceView face = label.findViewById(R.id.face);
-        face.setMood(FaceView.Mood.AWAKE);
-        face.react(command);
+        ChromeView chrome = label.findViewById(R.id.chrome);
+        chrome.setMood(ChromeView.Mood.ON);
+        chrome.react(command);
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                 PixelFormat.TRANSLUCENT);
         params.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         params.y = (int) (48 * getResources().getDisplayMetrics().density);

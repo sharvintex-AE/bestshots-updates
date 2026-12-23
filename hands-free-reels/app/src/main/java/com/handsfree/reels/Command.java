@@ -4,16 +4,16 @@ import java.util.Locale;
 
 /** What the user can say, and the words that mean it. */
 enum Command {
-    NEXT("next!", 0xFF6C9BFF, "next", "swipe up", "scroll down"),
-    PREVIOUS("back!", 0xFFFF9447, "back", "previous", "swipe down", "scroll up"),
-    LIKE("love it", 0xFFFF6FB0, "like", "double tap"),
-    TAP("tap", 0xFFFFF0CC, "pause", "play"),
-    LOUDER("louder", 0xFFFFD83D, "louder", "volume up"),
-    QUIETER("quieter", 0xFFB9A5FF, "quieter", "volume down"),
-    MUTE("shhh", 0xFFB9A5FF, "mute"),
-    SOUND_ON("sound on", 0xFFFFD83D, "sound on"),
-    EXIT("bye", 0xFFFF9447, "exit app"),
-    STOP("night night", 0xFFB9A5FF, "stop listening");
+    NEXT("next", "next", "swipe up", "scroll down"),
+    PREVIOUS("back", "back", "previous", "swipe down", "scroll up"),
+    LIKE("like", "like", "double tap"),
+    TAP("pause", "pause", "play"),
+    LOUDER("louder", "louder", "volume up"),
+    QUIETER("quieter", "quieter", "volume down"),
+    MUTE("mute", "mute"),
+    SOUND_ON("sound on", "sound on"),
+    EXIT("exit", "exit app"),
+    STOP("bye", "stop listening");
 
     static final String TRIGGER = "phone";
 
@@ -39,12 +39,11 @@ enum Command {
 
     /** What the app shows when it hears this. */
     final String label;
-    final int color;
-    private final String[] phrases;
+    /** What to say for it, the usual one first. */
+    final String[] phrases;
 
-    Command(String label, int color, String... phrases) {
+    Command(String label, String... phrases) {
         this.label = label;
-        this.color = color;
         this.phrases = phrases;
     }
 
